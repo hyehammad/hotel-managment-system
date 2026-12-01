@@ -116,7 +116,7 @@ test.describe('Workflow 3: Walk-In and Reception Lifecycle', () => {
     await roomSelect.selectOption(selectedRoomValue);
 
     // Record baseline in tracker for fail-safe restoration
-    tracker.recordRoomBaseline(assignedRoomId);
+    tracker.recordRoomBaseline({ roomId: assignedRoomId, roomNumber: assignedRoomNumber, originalStatus: 'available' });
 
     // 6. Ensure Direct Check-In is checked
     const directCheckInBox = page.locator('label', { hasText: /Direct Check-In Now/i }).locator('input[type="checkbox"]');
