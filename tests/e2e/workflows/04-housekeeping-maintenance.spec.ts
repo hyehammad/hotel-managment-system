@@ -40,7 +40,7 @@ test.describe('Workflow 4: Housekeeping and Maintenance Lifecycle', () => {
     expect(availableRoom).not.toBeNull();
     targetRoomId = availableRoom!.room_id;
     targetRoomNumber = availableRoom!.room_number;
-    tracker.recordRoomBaseline({ roomId: targetRoomId, roomNumber: targetRoomNumber, originalStatus: 'available' });
+    tracker.recordRoomBaseline({ room_id: targetRoomId, room_number: targetRoomNumber, status: 'available', notes: null });
 
     // Set room to cleaning and create turnover task
     await prisma.rooms.update({
