@@ -3,25 +3,12 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { staffLogin } from "@/app/actions/auth";
-import { Hotel, Lock, User, ArrowRight, ShieldCheck, KeyRound } from "lucide-react";
-
-const DEMO_ACCOUNTS = [
-  { role: "Admin", username: "admin", password: "Admin123!@#" },
-  { role: "Manager", username: "manager", password: "Manager123!@#" },
-  { role: "Receptionist", username: "receptionist", password: "Receptionist123!@#" },
-  { role: "Housekeeping", username: "housekeeper", password: "Housekeeping123!@#" },
-  { role: "Maintenance", username: "maintenance", password: "Maintenance123!@#" },
-];
+import { Hotel, Lock, User, ArrowRight, ShieldCheck } from "lucide-react";
 
 export default function LoginClient() {
   const [state, formAction, isPending] = useActionState(staffLogin, null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-
-  const fillCredentials = (user: string, pass: string) => {
-    setUsername(user);
-    setPassword(pass);
-  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-12 relative overflow-hidden text-slate-100">
@@ -126,26 +113,6 @@ export default function LoginClient() {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Fill Buttons */}
-          <div className="mt-6 pt-5 border-t border-slate-800">
-            <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium mb-2.5">
-              <KeyRound className="w-3.5 h-3.5 text-amber-500" />
-              Quick-Fill Staff Accounts (Click to test):
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.role}
-                  type="button"
-                  onClick={() => fillCredentials(acc.username, acc.password)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/50 text-[11px] font-medium text-slate-300 transition cursor-pointer"
-                >
-                  {acc.role}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* Back link */}
