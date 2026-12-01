@@ -8,6 +8,7 @@ import {
   validatePersonName,
   validatePhoneNumber,
   validateEmail,
+  validateNationality,
   sanitizeFreeText,
 } from "@/lib/validation";
 
@@ -161,6 +162,16 @@ export async function submitGuestBooking(input: BookingInput): Promise<BookingRe
       }
     }
 
+    // Validate Nationality (optional)
+    let cleanNationality: string | null = null;
+    if (nationality && String(nationality).trim().length > 0) {
+      const natVal = validateNationality(nationality, "Nationality", false, 50);
+      if (!natVal.isValid) {
+        return { success: false, message: natVal.error };
+      }
+      cleanNationality = natVal.sanitized;
+    }
+
     // Sanitize Special Requests
     const specVal = sanitizeFreeText(specialRequests, 500, "Special requests");
     if (!specVal.isValid) {
@@ -228,15 +239,19 @@ export async function submitGuestBooking(input: BookingInput): Promise<BookingRe
             email: cleanEmail,
             phone: canonicalGuestPhone,
             gender: gender || null,
-            nationality: nationality || null,
+            nationality: cleanNationality,
           },
         });
-      } else if (cleanEmail && !guest.email) {
-        // Update contact email if previously missing
-        await tx.guests.update({
-          where: { guest_id: guest.guest_id },
-          data: { email: cleanEmail },
-        });
+      } else {
+        const updateData: any = {};
+        if (cleanEmail && !guest.email) updateData.email = cleanEmail;
+        if (cleanNationality && !guest.nationality) updateData.nationality = cleanNationality;
+        if (Object.keys(updateData).length > 0) {
+          await tx.guests.update({
+            where: { guest_id: guest.guest_id },
+            data: updateData,
+          });
+        }
       }
 
       // Step C: Create the reservation (Status is 'pending', source is 'online', created_by is NULL)

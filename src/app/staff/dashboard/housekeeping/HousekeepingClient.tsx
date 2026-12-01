@@ -10,6 +10,7 @@ import {
   Bell,
   BedDouble,
   Wrench,
+  User,
 } from "lucide-react";
 
 interface TaskItem {
@@ -55,6 +56,7 @@ interface NotificationItem {
 export default function HousekeepingClient({
   data,
   currentUserRole,
+  currentStaffId,
   highlightTaskId,
   highlightRoom,
 }: {
@@ -67,6 +69,7 @@ export default function HousekeepingClient({
     notifications: NotificationItem[];
   };
   currentUserRole: string;
+  currentStaffId?: number;
   highlightTaskId?: number;
   highlightRoom?: string;
 }) {
@@ -74,6 +77,7 @@ export default function HousekeepingClient({
   const [maintenanceComment, setMaintenanceComment] = useState("");
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [filterMode, setFilterMode] = useState<"all" | "mine" | "unassigned">("all");
 
   const highlightRef = useRef<HTMLTableRowElement | null>(null);
 
@@ -89,6 +93,15 @@ export default function HousekeepingClient({
   const activeRooms = data.roomsAwaitingCleaning;
   const inProgressList = data.inProgressTasks;
   const pendingList = data.pendingTasks;
+  const allActiveTasks = [...inProgressList, ...pendingList];
+  const myTasks = currentStaffId ? allActiveTasks.filter((t) => t.assigned_to_id === currentStaffId) : [];
+  const unassignedTasks = allActiveTasks.filter((t) => !t.assigned_to_id);
+
+  const displayedTasks = filterMode === "mine"
+    ? myTasks
+    : filterMode === "unassigned"
+    ? unassignedTasks
+    : allActiveTasks;
 
   // Handle the single 3-option dropdown change
   const handleDropdownChange = (
@@ -196,13 +209,50 @@ export default function HousekeepingClient({
 
       {/* Main Room Cleanliness Table with Single Status Dropdown */}
       <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden shadow-sm">
-        <div className="p-4 border-b border-slate-800 bg-slate-950/40 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-white">
-            Rooms Assigned for Cleaning
-          </h2>
-          <span className="text-xs text-slate-400 font-medium">
-            {pendingList.length + inProgressList.length} rooms in queue
-          </span>
+        <div className="p-4 border-b border-slate-800 bg-slate-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-white">
+              Housekeeping Queue &amp; Turnover Tasks
+            </h2>
+            <span className="text-xs text-slate-400 font-medium">
+              {allActiveTasks.length} active room turnaround{allActiveTasks.length === 1 ? "" : "s"} in queue
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+            <button
+              onClick={() => setFilterMode("all")}
+              className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
+                filterMode === "all"
+                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              All Workload ({allActiveTasks.length})
+            </button>
+            {currentStaffId && (
+              <button
+                onClick={() => setFilterMode("mine")}
+                className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
+                  filterMode === "mine"
+                    ? "bg-violet-500/20 text-violet-400 border border-violet-500/30"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Assigned to Me ({myTasks.length})
+              </button>
+            )}
+            <button
+              onClick={() => setFilterMode("unassigned")}
+              className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
+                filterMode === "unassigned"
+                  ? "bg-amber-500/20 text-amber-400 border border-amber-500/30"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Unassigned ({unassignedTasks.length})
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -211,20 +261,25 @@ export default function HousekeepingClient({
               <tr>
                 <th className="py-3 px-4">Room</th>
                 <th className="py-3 px-4">Floor / Category</th>
+                <th className="py-3 px-4">Assigned Cleaner</th>
                 <th className="py-3 px-4">Current Cleaning State</th>
                 <th className="py-3 px-4">Turnover Notes</th>
                 <th className="py-3 px-4 text-right">Update Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {pendingList.length === 0 && inProgressList.length === 0 ? (
+              {displayedTasks.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-slate-500 text-xs">
-                    No rooms currently requiring cleaning. All rooms are clean.
+                  <td colSpan={6} className="py-10 text-center text-slate-500 text-xs">
+                    {filterMode === "mine"
+                      ? "No tasks currently assigned to you."
+                      : filterMode === "unassigned"
+                      ? "No unassigned tasks. All turnover rooms have designated cleaners."
+                      : "No rooms currently requiring cleaning. All rooms are clean."}
                   </td>
                 </tr>
               ) : (
-                [...inProgressList, ...pendingList].map((t) => {
+                displayedTasks.map((t) => {
                   const isInProgress = t.status === "in_progress";
                   const isCommentOpen = selectedActionRoom === t.room_id;
                   const isTarget = t.task_id === highlightTaskId || t.room_number === highlightRoom;
@@ -246,6 +301,27 @@ export default function HousekeepingClient({
                       <td className="py-3.5 px-4 text-slate-300">
                         <div>{t.room_type}</div>
                         <div className="text-slate-500 text-[11px]">Floor {t.floor}</div>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        {t.assigned_to_id ? (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                              currentStaffId && t.assigned_to_id === currentStaffId
+                                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold"
+                                : "bg-slate-800 text-slate-300 border border-slate-700"
+                            }`}
+                          >
+                            <User className="w-3 h-3" />
+                            {currentStaffId && t.assigned_to_id === currentStaffId
+                              ? "Assigned to You"
+                              : t.assigned_to}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                            Unassigned
+                          </span>
+                        )}
                       </td>
 
                       <td className="py-3.5 px-4">

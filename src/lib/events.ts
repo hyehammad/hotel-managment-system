@@ -14,6 +14,7 @@ export interface NotificationItem {
   escalationId?: string;
   reservationId?: number;
   read?: boolean;
+  resolved?: boolean;
   link?: string;
 }
 
@@ -195,6 +196,7 @@ export function addNotification(
     escalationId,
     reservationId,
     read: false,
+    resolved: false,
     link: defaultLink,
   };
   notifications.unshift(item);
@@ -216,6 +218,35 @@ export function markAllNotificationsAsRead(roleName: string): void {
   notifications.forEach((n) => {
     if (n.role === "all" || n.role === r) {
       n.read = true;
+    }
+  });
+}
+
+export function dismissNotificationsForTask(taskId: number): void {
+  notifications.forEach((n) => {
+    if (n.taskId === taskId) {
+      n.read = true;
+      n.resolved = true;
+    }
+  });
+}
+
+export function dismissNotificationsForEscalation(escalationId: string): void {
+  notifications.forEach((n) => {
+    if (n.escalationId === escalationId) {
+      n.read = true;
+      n.resolved = true;
+    }
+  });
+}
+
+export function dismissNotificationsForRoom(roomNumber: string, types?: NotificationItem["type"][]): void {
+  notifications.forEach((n) => {
+    if (n.roomNumber === roomNumber) {
+      if (!types || types.includes(n.type)) {
+        n.read = true;
+        n.resolved = true;
+      }
     }
   });
 }

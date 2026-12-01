@@ -569,7 +569,12 @@ export default function BookingClient({
               <input
                 type="text"
                 value={nationality}
-                onChange={(e) => setNationality(e.target.value)}
+                onChange={(e) => setNationality(e.target.value.replace(/[0-9]/g, ""))}
+                onPaste={(e) => {
+                  e.preventDefault();
+                  const p = e.clipboardData.getData("text").replace(/[0-9]/g, "");
+                  setNationality(p);
+                }}
                 placeholder="Pakistani"
                 className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
               />

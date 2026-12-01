@@ -28,6 +28,7 @@ export default async function StaffHousekeepingPage({
     <HousekeepingClient
       data={data}
       currentUserRole={session.role_name}
+      currentStaffId={session.staff_id}
       highlightTaskId={params.taskId ? parseInt(params.taskId, 10) : undefined}
       highlightRoom={params.room}
     />

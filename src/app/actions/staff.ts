@@ -24,11 +24,15 @@ import {
   updateSeriousIssueProgress,
   markNotificationAsRead,
   markAllNotificationsAsRead,
+  dismissNotificationsForTask,
+  dismissNotificationsForEscalation,
+  dismissNotificationsForRoom,
 } from "@/lib/events";
 import {
   validatePersonName,
   validatePhoneNumber,
   validateEmail,
+  validateNationality,
   validateStaffUsername,
   validateStaffPassword,
   sanitizeFreeText,
@@ -57,6 +61,47 @@ export async function requireRole(allowedRoles: string[]) {
   return session;
 }
 
+// ─── Automatic Housekeeping Cleaner Assignment & Workload Balancing ─────────
+
+export async function findEligibleCleaner(
+  txOrPrisma: any
+): Promise<{ staff_id: number; full_name: string } | null> {
+  const activeCleaners = await txOrPrisma.staff.findMany({
+    where: {
+      is_active: true,
+      roles: {
+        role_name: { equals: "Housekeeping" },
+      },
+    },
+    include: {
+      housekeeping_tasks: {
+        where: {
+          status: { in: ["pending", "in_progress"] },
+          NOT: { notes: { startsWith: "[MAINTENANCE]" } },
+        },
+        select: { task_id: true },
+      },
+    },
+  });
+
+  if (!activeCleaners || activeCleaners.length === 0) {
+    return null;
+  }
+
+  // Workload balancing: least loaded active housekeeping staff member, tie-broken deterministically by staff_id
+  activeCleaners.sort((a: any, b: any) => {
+    const diff = a.housekeeping_tasks.length - b.housekeeping_tasks.length;
+    if (diff !== 0) return diff;
+    return a.staff_id - b.staff_id;
+  });
+
+  const selected = activeCleaners[0];
+  return {
+    staff_id: selected.staff_id,
+    full_name: `${selected.first_name} ${selected.last_name}`,
+  };
+}
+
 // ─── Duplicate Maintenance Request Prevention ──────────────────────────────
 
 function normalizeMaintenanceIssueText(text: string): string {
@@ -71,6 +116,11 @@ function normalizeMaintenanceIssueText(text: string): string {
     .replace(/\|?\s*resolved:.*$/gi, "")
     .replace(/\(reported by[^)]*\)/gi, "")
     .replace(/\(authorized by[^)]*\)/gi, "")
+    .replace(/\b(?:air\s+conditioning|air\s+conditioner|a\/c)\b/gi, "ac")
+    .replace(/\b(?:washroom|toilet|restroom)\b/gi, "bathroom")
+    .replace(/\b(?:tap)\b/gi, "faucet")
+    .replace(/\b(?:television)\b/gi, "tv")
+    .replace(/\bwi\s*[-]?\s*fi\b/gi, "wifi")
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -80,41 +130,61 @@ const MAINTENANCE_STOP_WORDS = new Set([
   "a", "an", "the", "in", "on", "at", "to", "for", "of", "with", "is", "are", "was", "were",
   "it", "this", "that", "and", "or", "be", "been", "has", "have", "had", "do", "does", "did",
   "very", "too", "quite", "heavily", "badly", "extremely", "room", "issue", "problem",
-  "needs", "need", "needed", "repair", "maintenance", "fix", "fixed"
+  "needs", "need", "needed", "repair", "maintenance", "fix", "fixed",
+  "broken", "damaged", "faulty", "working", "work"
 ]);
 
-function getSignificantKeywords(text: string): string[] {
+const LOCATION_WORDS = new Set([
+  "room", "bathroom", "washroom", "toilet", "bedroom", "hallway", "corridor", "balcony", "suite", "lobby", "area"
+]);
+
+function getSignificantKeywords(text: string): { faultWords: string[]; locationWords: string[] } {
   const normalized = normalizeMaintenanceIssueText(text);
-  const words = normalized
+  const rawWords = normalized
     .split(/\s+/)
     .map((w) => w.trim())
-    .filter((w) => w.length >= 3 && !MAINTENANCE_STOP_WORDS.has(w));
-  return words;
+    .filter((w) => (w.length >= 3 || w === "ac" || w === "tv" || w === "wc") && !MAINTENANCE_STOP_WORDS.has(w));
+
+  const faultWords: string[] = [];
+  const locationWords: string[] = [];
+
+  for (const w of rawWords) {
+    if (LOCATION_WORDS.has(w)) {
+      locationWords.push(w);
+    } else {
+      faultWords.push(w);
+    }
+  }
+
+  return { faultWords, locationWords };
 }
 
-function isSameMaintenanceIssue(newIssue: string, existingNote: string): boolean {
+function checkSameMaintenanceIssue(newIssue: string, existingNote: string): boolean {
   const a = normalizeMaintenanceIssueText(newIssue);
   const b = normalizeMaintenanceIssueText(existingNote);
   if (!a || !b) return false;
   if (a === b) return true;
-  if (a.includes(b) || b.includes(a)) return true;
+  if ((a.includes(b) && b.length >= 8) || (b.includes(a) && a.length >= 8)) return true;
 
-  const wordsA = getSignificantKeywords(newIssue);
-  const wordsB = getSignificantKeywords(existingNote);
-  if (wordsA.length === 0 || wordsB.length === 0) return false;
+  const { faultWords: faultsA } = getSignificantKeywords(newIssue);
+  const { faultWords: faultsB } = getSignificantKeywords(existingNote);
 
-  // Count common keywords or stems
-  const common = wordsA.filter(
-    (w) => wordsB.includes(w) || wordsB.some((wb) => wb.startsWith(w) || w.startsWith(wb))
+  if (faultsA.length === 0 || faultsB.length === 0) return false;
+
+  // Count common technical fault keywords or stems
+  const commonFaults = faultsA.filter(
+    (w) => faultsB.includes(w) || faultsB.some((wb) => wb.startsWith(w) || w.startsWith(wb))
   );
 
-  const overlapRatioA = common.length / wordsA.length;
-
-  if (common.length >= 2 || (wordsA.length === 1 && common.length === 1 && overlapRatioA >= 0.5)) {
-    return true;
-  }
+  // If both mention the same specific technical fault
+  if (commonFaults.length >= 2) return true;
+  if (commonFaults.length === 1 && (faultsA.length <= 2 || faultsB.length <= 2)) return true;
 
   return false;
+}
+
+export async function isSameMaintenanceIssue(newIssue: string, existingNote: string): Promise<boolean> {
+  return checkSameMaintenanceIssue(newIssue, existingNote);
 }
 
 // ─── Dashboard Overview Stats ───────────────────────────────────────────────
@@ -159,6 +229,12 @@ export async function getDashboardStats() {
   const occupiedRooms = activeStays;
   const availableRooms = Math.max(0, totalRooms - occupiedRooms - cleaningRooms - maintenanceRooms);
 
+  const allSerious = getAllSeriousIssues();
+  const pendingSerious = allSerious.filter((i) => i.status === "pending_approval").length;
+  const activeSerious = allSerious.filter(
+    (i) => i.status === "pending_approval" || i.status === "approved" || i.status === "in_progress"
+  ).length;
+
   return {
     rooms: {
       total: totalRooms,
@@ -180,6 +256,10 @@ export async function getDashboardStats() {
     },
     maintenance: {
       pending: pendingMaintenance,
+    },
+    escalations: {
+      pending: pendingSerious,
+      active: activeSerious,
     },
     staff: {
       totalActive: totalStaff,
@@ -568,14 +648,30 @@ export async function checkOutGuest(reservationId: number, roomId?: number) {
           data: { status: "cleaning" },
         });
 
-        // 3. Create housekeeping turnover task
-        await tx.housekeeping_tasks.create({
-          data: {
+        // 3. Create housekeeping turnover task (deduplicating to prevent duplicate turnover tasks)
+        const existingCleaningTask = await tx.housekeeping_tasks.findFirst({
+          where: {
             room_id: room.room_id,
-            status: "pending",
-            notes: `Guest checkout turnover. Completed at ${checkoutTimeFormatted}. Requires linen change, sanitization, and minibar restock.`,
+            status: { in: ["pending", "in_progress"] },
+            NOT: { notes: { startsWith: "[MAINTENANCE]" } },
           },
         });
+
+        let assignedCleaner: { staff_id: number; full_name: string } | null = null;
+        let createdTaskId: number | null = null;
+
+        if (!existingCleaningTask) {
+          assignedCleaner = await findEligibleCleaner(tx);
+          const task = await tx.housekeeping_tasks.create({
+            data: {
+              room_id: room.room_id,
+              status: "pending",
+              assigned_to: assignedCleaner ? assignedCleaner.staff_id : null,
+              notes: `Guest checkout turnover. Completed at ${checkoutTimeFormatted}. Requires linen change, sanitization, and minibar restock.`,
+            },
+          });
+          createdTaskId = task.task_id;
+        }
 
         // 4. Check if any active stays remain for this reservation
         const remainingActiveStays = await tx.stays.count({
@@ -601,20 +697,57 @@ export async function checkOutGuest(reservationId: number, roomId?: number) {
       { maxWait: 20000, timeout: 30000 }
     );
 
-    // Event notifications
-    addNotification(
-      "housekeeping",
-      "Checkout Cleaning Required",
-      `Room ${room.room_number} requires cleaning. Guest checkout completed at ${checkoutTimeFormatted}.`,
-      "checkout",
-      room.room_number
-    );
+    // Event notifications (role-targeted based on cleaner assignment)
+    const activeCleaner = await findEligibleCleaner(prisma);
+    const latestTask = await prisma.housekeeping_tasks.findFirst({
+      where: {
+        room_id: room.room_id,
+        status: { in: ["pending", "in_progress"] },
+        NOT: { notes: { startsWith: "[MAINTENANCE]" } },
+      },
+      include: { staff: true },
+      orderBy: { task_id: "desc" },
+    });
+
+    if (latestTask && latestTask.staff) {
+      addNotification(
+        "housekeeping",
+        "Turnover Cleaning Assigned",
+        `Room ${room.room_number} checkout turnover assigned to ${latestTask.staff.first_name} ${latestTask.staff.last_name}.`,
+        "checkout",
+        room.room_number,
+        undefined,
+        latestTask.task_id
+      );
+    } else {
+      // Unassigned queue notification to supervisor (Manager / Admin)
+      addNotification(
+        "manager",
+        "Unassigned Turnover Cleaning",
+        `Room ${room.room_number} requires cleaning but no active housekeeping staff are available. Please assign a cleaner.`,
+        "checkout",
+        room.room_number,
+        undefined,
+        latestTask?.task_id
+      );
+      addNotification(
+        "housekeeping",
+        "Checkout Cleaning Required (Unassigned)",
+        `Room ${room.room_number} requires cleaning. Currently unassigned.`,
+        "checkout",
+        room.room_number,
+        undefined,
+        latestTask?.task_id
+      );
+    }
 
     logActivity(
       session.full_name,
       session.role_name,
       "Guest Check-out",
-      `Checked out guest from Room ${room.room_number}. Room set to 'cleaning' and turnover task dispatched.`,
+      `Checked out guest from Room ${room.room_number}. Room set to 'cleaning' and turnover task dispatched${
+        latestTask?.staff ? ` (Assigned to ${latestTask.staff.first_name} ${latestTask.staff.last_name})` : " (Unassigned)"
+      }.`,
       room.room_number
     );
 
@@ -1119,7 +1252,7 @@ export async function submitRoomServiceRequest(
       });
 
       const duplicateTask = activeTasks.find((t) =>
-        isSameMaintenanceIssue(cleanComment || "Technical defect", t.notes || "")
+        checkSameMaintenanceIssue(cleanComment || "Technical defect", t.notes || "")
       );
 
       if (duplicateTask) {
@@ -1295,7 +1428,7 @@ export async function adminOverrideRoomStatus(
     });
 
     const duplicateTask = activeTasks.find((t) =>
-      isSameMaintenanceIssue(reason.trim(), t.notes || "")
+      checkSameMaintenanceIssue(reason.trim(), t.notes || "")
     );
 
     if (duplicateTask) {
@@ -1519,6 +1652,12 @@ export async function completeCleaningTask(taskId: number) {
     },
   });
 
+  // Dismiss stale cleaning/checkout notifications for this task and room
+  dismissNotificationsForTask(taskId);
+  if (task.rooms?.room_number) {
+    dismissNotificationsForRoom(task.rooms.room_number, ["cleaning", "checkout"]);
+  }
+
   // Recalculate room availability:
   // If unresolved maintenance exists, room stays 'maintenance'.
   // Otherwise, if no issues, room becomes 'available'!
@@ -1551,6 +1690,48 @@ export async function completeCleaningTask(taskId: number) {
 
   revalidatePath("/staff/dashboard/housekeeping");
   revalidatePath("/staff/dashboard/rooms");
+  return { success: true };
+}
+
+export async function assignHousekeepingTask(taskId: number, staffId: number) {
+  const session = await requireRole(["Admin", "Manager", "Housekeeping"]);
+
+  const task = await prisma.housekeeping_tasks.findUnique({
+    where: { task_id: taskId },
+    include: { rooms: true },
+  });
+
+  if (!task) return { success: false, error: "Housekeeping task not found." };
+
+  if (session.role_name === "Housekeeping" && staffId !== session.staff_id) {
+    return { success: false, error: "Unauthorized: Housekeeping staff can only self-assign tasks." };
+  }
+
+  const targetStaff = await prisma.staff.findUnique({
+    where: { staff_id: staffId },
+    include: { roles: true },
+  });
+
+  if (!targetStaff || !targetStaff.is_active) {
+    return { success: false, error: "Target cleaner is invalid or inactive." };
+  }
+
+  await prisma.housekeeping_tasks.update({
+    where: { task_id: taskId },
+    data: {
+      assigned_to: staffId,
+    },
+  });
+
+  logActivity(
+    session.full_name,
+    session.role_name,
+    "Housekeeping Task Reassigned",
+    `Assigned cleaning task #${taskId} for Room ${task.rooms.room_number} to ${targetStaff.first_name} ${targetStaff.last_name}.`,
+    task.rooms.room_number
+  );
+
+  revalidatePath("/staff/dashboard/housekeeping");
   return { success: true };
 }
 
@@ -1699,7 +1880,7 @@ export async function reportMaintenanceIssue(
   });
 
   const duplicateTask = activeTasks.find((t) =>
-    isSameMaintenanceIssue(cleanDescription, t.notes || "")
+    checkSameMaintenanceIssue(cleanDescription, t.notes || "")
   );
 
   if (duplicateTask) {
@@ -1839,6 +2020,13 @@ export async function completeMaintenanceTask(
         session.full_name,
         cleanResNotes
       );
+      dismissNotificationsForEscalation(linkedEscalation.id);
+    }
+
+    // Dismiss stale notifications for this maintenance task and room
+    dismissNotificationsForTask(taskId);
+    if (task.rooms?.room_number) {
+      dismissNotificationsForRoom(task.rooms.room_number, ["maintenance"]);
     }
 
     // 3. Recalculate room status based on remaining active tasks for this room
@@ -2303,7 +2491,9 @@ export async function submitHousekeepingRoomStatus(
           assigned_to: session.staff_id,
         },
       });
+      dismissNotificationsForTask(room.housekeeping_tasks[0].task_id);
     }
+    dismissNotificationsForRoom(room.room_number, ["cleaning", "checkout"]);
 
     // Check if unresolved maintenance exists
     const activeMaintenance = await prisma.housekeeping_tasks.findFirst({
@@ -2363,7 +2553,7 @@ export async function submitHousekeepingRoomStatus(
     });
 
     const duplicateTask = activeTasks.find((t) =>
-      isSameMaintenanceIssue(cleanComment, t.notes || "")
+      checkSameMaintenanceIssue(cleanComment, t.notes || "")
     );
 
     if (duplicateTask) {
@@ -2634,6 +2824,7 @@ export async function completeSeriousEscalationRepair(
     }
 
     updateSeriousIssueProgress(issueId, "completed", session.full_name, resolutionNotes);
+    dismissNotificationsForEscalation(issueId);
 
     logActivity(
       session.full_name,
@@ -2704,6 +2895,7 @@ export async function createWalkInReservation(formData: FormData) {
     const lastName = formData.get("lastName")?.toString().trim();
     const phone = formData.get("phone")?.toString().trim();
     const email = formData.get("email")?.toString().trim() || null;
+    const nationalityRaw = formData.get("nationality")?.toString().trim() || null;
     const roomId = parseInt(formData.get("roomId")?.toString() || "0", 10);
     const checkInDate = formData.get("checkInDate")?.toString();
     const checkOutDate = formData.get("checkOutDate")?.toString();
@@ -2739,6 +2931,14 @@ export async function createWalkInReservation(formData: FormData) {
       const emVal = validateEmail(email, "Email address", false);
       if (!emVal.isValid) return { success: false, error: emVal.error };
       cleanEmail = emVal.sanitized;
+    }
+
+    // Validate Nationality
+    let cleanNationality: string | null = null;
+    if (nationalityRaw && nationalityRaw.length > 0) {
+      const natVal = validateNationality(nationalityRaw, "Nationality", false, 50);
+      if (!natVal.isValid) return { success: false, error: natVal.error };
+      cleanNationality = natVal.sanitized;
     }
 
     // Sanitize special requests
@@ -2804,7 +3004,13 @@ export async function createWalkInReservation(formData: FormData) {
           last_name: cleanLastName,
           phone: canonicalGuestPhone,
           email: cleanEmail,
+          nationality: cleanNationality,
         },
+      });
+    } else if (cleanNationality && guest.nationality !== cleanNationality) {
+      guest = await prisma.guests.update({
+        where: { guest_id: guest.guest_id },
+        data: { nationality: cleanNationality },
       });
     }
 

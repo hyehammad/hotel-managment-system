@@ -272,6 +272,9 @@ export default function MaintenanceClient({
   const pendingSeriousCount = seriousIssues.filter(
     (i) => i.status === "pending_approval"
   ).length;
+  const activeSeriousCount = seriousIssues.filter(
+    (i) => i.status === "pending_approval" || i.status === "approved" || i.status === "in_progress"
+  ).length;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -367,10 +370,12 @@ export default function MaintenanceClient({
             Serious Escalations
           </div>
           <div className="text-3xl font-bold font-serif text-white mt-2">
-            {seriousIssues.length}
+            {activeSeriousCount}
           </div>
           <div className="text-[10px] text-red-400 mt-1">
-            {pendingSeriousCount} awaiting Manager/Admin approval
+            {activeSeriousCount === 0
+              ? "All critical escalations resolved"
+              : `${pendingSeriousCount} awaiting Manager/Admin approval`}
           </div>
         </div>
 
@@ -424,7 +429,7 @@ export default function MaintenanceClient({
           }`}
         >
           <ShieldAlert className="w-3.5 h-3.5" />
-          Serious Escalations ({seriousIssues.length})
+          Serious Escalations ({activeSeriousCount})
         </button>
         <button
           onClick={() => setActiveTab("rooms")}

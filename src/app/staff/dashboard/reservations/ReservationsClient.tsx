@@ -13,6 +13,7 @@ import {
   validatePersonName,
   validatePhoneNumber,
   validateEmail,
+  validateNationality,
   sanitizePhoneInput,
 } from "@/lib/validation";
 import {
@@ -144,6 +145,7 @@ export default function ReservationsClient({
   const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split("T")[0];
   const [walkInFirstName, setWalkInFirstName] = useState("");
   const [walkInLastName, setWalkInLastName] = useState("");
+  const [walkInNationality, setWalkInNationality] = useState("Pakistani");
   const [walkInPhone, setWalkInPhone] = useState("");
   const [walkInEmail, setWalkInEmail] = useState("");
   const [walkInRoomId, setWalkInRoomId] = useState<number | null>(null);
@@ -529,10 +531,18 @@ export default function ReservationsClient({
         return;
       }
     }
+    if (walkInNationality && walkInNationality.trim()) {
+      const natCheck = validateNationality(walkInNationality, "Guest Nationality", false, 50);
+      if (!natCheck.isValid) {
+        setActionMessage({ type: "error", text: natCheck.error || "Invalid nationality." });
+        return;
+      }
+    }
 
     const formData = new FormData();
     formData.append("firstName", walkInFirstName);
     formData.append("lastName", walkInLastName);
+    formData.append("nationality", walkInNationality);
     formData.append("phone", walkInPhone);
     formData.append("email", walkInEmail);
     formData.append("roomId", walkInRoomId.toString());
@@ -1815,16 +1825,34 @@ export default function ReservationsClient({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Email Address
+                    Nationality
                   </label>
                   <input
-                    type="email"
-                    value={walkInEmail}
-                    onChange={(e) => setWalkInEmail(e.target.value)}
-                    placeholder="guest@example.com (optional)"
+                    type="text"
+                    value={walkInNationality}
+                    onChange={(e) => setWalkInNationality(e.target.value.replace(/[\d\p{N}]/gu, ""))}
+                    onPaste={(e) => {
+                      e.preventDefault();
+                      const text = e.clipboardData.getData("text").replace(/[\d\p{N}]/gu, "");
+                      setWalkInNationality((prev) => (prev + text).slice(0, 50));
+                    }}
+                    placeholder="e.g. Pakistani"
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={walkInEmail}
+                  onChange={(e) => setWalkInEmail(e.target.value)}
+                  placeholder="guest@example.com (optional)"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                />
               </div>
 
               {/* Room Selection */}

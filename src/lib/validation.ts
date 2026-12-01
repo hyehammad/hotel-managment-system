@@ -92,6 +92,98 @@ export function validatePersonName(
   return { isValid: true, sanitized: normalized };
 }
 
+// ─── 1.5 NATIONALITY VALIDATION ─────────────────────────────────────────────
+
+/**
+ * Validates country/nationality names:
+ * - Allows Unicode alphabetic letters (\p{L}) and combining marks (\p{M}) for international names.
+ * - Allows spaces, hyphens (-), and apostrophes (') within the name (e.g. "Côte d'Ivoire", "Saudi Arabian", "Guinea-Bissau").
+ * - Strictly rejects digits (0-9 and Unicode numeric digits).
+ * - Strictly rejects arbitrary symbols (<>, {}, [], @, #, $, %, ^, &, *, +, =, _, etc.), emoji, and control chars.
+ * - Rejects invisible, zero-width, and formatting characters (\u200B-\u200D, \uFEFF, etc.).
+ * - Normalizes typographic apostrophes (U+2018, U+2019, U+02BC) to standard ASCII apostrophe (').
+ * - Normalizes repeated whitespace.
+ * - Enforces minimum 2 chars and maximum length (default 50).
+ */
+export function validateNationality(
+  val: unknown,
+  fieldName = "Nationality",
+  isRequired = false,
+  maxLength = 50
+): { isValid: boolean; sanitized: string; error?: string } {
+  if (val === undefined || val === null || val === "") {
+    if (isRequired) {
+      return { isValid: false, sanitized: "", error: `${fieldName} is required.` };
+    }
+    return { isValid: true, sanitized: "" };
+  }
+
+  if (typeof val !== "string") {
+    return { isValid: false, sanitized: "", error: `${fieldName} must be a valid text string.` };
+  }
+
+  // 1. Strip null bytes and check for invisible/control characters
+  if (/[\x00-\x1F\x7F-\x9F\u200B-\u200D\uFEFF]/.test(val)) {
+    return {
+      isValid: false,
+      sanitized: "",
+      error: `${fieldName} contains invalid control or invisible characters.`,
+    };
+  }
+
+  // 2. Normalize typographic apostrophes to standard ASCII apostrophe (')
+  // and normalize whitespace (trim and collapse multiple spaces)
+  const normalized = val
+    .replace(/[\u2018\u2019\u02BC]/g, "'")
+    .trim()
+    .replace(/\s+/g, " ");
+
+  if (normalized.length === 0) {
+    if (isRequired) {
+      return { isValid: false, sanitized: "", error: `${fieldName} is required.` };
+    }
+    return { isValid: true, sanitized: "" };
+  }
+
+  if (normalized.length < 2) {
+    return {
+      isValid: false,
+      sanitized: normalized,
+      error: `${fieldName} must be at least 2 characters in length.`,
+    };
+  }
+
+  if (normalized.length > maxLength) {
+    return {
+      isValid: false,
+      sanitized: normalized,
+      error: `${fieldName} must not exceed ${maxLength} characters.`,
+    };
+  }
+
+  // 3. Strictly reject digits
+  if (/[\d\p{N}]/u.test(normalized)) {
+    return {
+      isValid: false,
+      sanitized: normalized,
+      error: `${fieldName} must not contain numbers or digits.`,
+    };
+  }
+
+  // 4. Must start and end with a letter/mark, permitting internal single spaces, hyphens, and apostrophes
+  // Pattern: ^[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$
+  const allowedStructure = /^[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u;
+  if (!allowedStructure.test(normalized)) {
+    return {
+      isValid: false,
+      sanitized: normalized,
+      error: `${fieldName} contains invalid symbols or unsupported characters.`,
+    };
+  }
+
+  return { isValid: true, sanitized: normalized };
+}
+
 // ─── 2. PHONE NUMBER VALIDATION ─────────────────────────────────────────────
 
 /**
@@ -327,7 +419,12 @@ export const GuestBookingValidationSchema = z.object({
     }
   }),
   gender: z.enum(["M", "F", "Other"]).optional(),
-  nationality: z.string().max(50).optional(),
+  nationality: z.string().optional().nullable().superRefine((val, ctx) => {
+    if (val && val.trim().length > 0) {
+      const res = validateNationality(val, "Nationality", false, 50);
+      if (!res.isValid) ctx.addIssue({ code: z.ZodIssueCode.custom, message: res.error });
+    }
+  }),
   specialRequests: z.string().max(500).optional(),
   paymentOption: z.enum(["online_card", "pay_on_arrival"]).optional(),
   cardDetails: z.object({
