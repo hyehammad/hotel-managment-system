@@ -1,22 +1,26 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { submitGuestBooking, checkRoomTypeAvailability, BookingResult } from "@/app/actions/booking";
-import { validatePersonName, validatePhoneNumber, validateEmail, sanitizePhoneInput } from "@/lib/validation";
 import Link from "next/link";
 import {
-  Calendar,
-  Users,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  Sparkles,
-  ArrowRight,
-  ShieldAlert,
-  CreditCard,
-  ShieldCheck,
-  Lock,
-} from "lucide-react";
+  submitGuestBooking,
+  checkRoomTypeAvailability,
+  type BookingResult,
+} from "@/app/actions/booking";
+import {
+  validatePersonName,
+  validatePhoneNumber,
+  validateEmail,
+  sanitizePhoneInput,
+} from "@/lib/validation";
+import { formatPKR, AURELMONT_CONTACT } from "@/lib/brand";
+import {
+  BrandAlert,
+  BrandBadge,
+  BrandButton,
+  BrandInput,
+  BrandSurface,
+} from "@/components/ui/BrandPrimitives";
 
 interface RoomTypeData {
   room_type_id: number;
@@ -35,14 +39,13 @@ export default function BookingClient({
   roomTypes: RoomTypeData[];
   initialRoomTypeId?: number;
 }) {
-  // Form State
   const [selectedTypeId, setSelectedTypeId] = useState<number>(
-    initialRoomTypeId && roomTypes.some((r) => r.room_type_id === initialRoomTypeId)
+    initialRoomTypeId &&
+      roomTypes.some((r) => r.room_type_id === initialRoomTypeId)
       ? initialRoomTypeId
       : roomTypes[0]?.room_type_id || 1
   );
 
-  // Default dates: tomorrow to day after tomorrow
   const today = new Date();
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -56,7 +59,6 @@ export default function BookingClient({
   const [adults, setAdults] = useState<number>(1);
   const [children, setChildren] = useState<number>(0);
 
-  // Guest Details
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -65,43 +67,55 @@ export default function BookingClient({
   const [nationality, setNationality] = useState("Pakistani");
   const [specialRequests, setSpecialRequests] = useState("");
 
-  // Payment Options State (Academic Demo Mode)
-  const [paymentOption, setPaymentOption] = useState<"pay_on_arrival" | "online_card">("pay_on_arrival");
+  const [paymentOption, setPaymentOption] = useState<
+    "pay_on_arrival" | "online_card"
+  >("pay_on_arrival");
   const [cardholderName, setCardholderName] = useState("");
 
-  // Availability & Submit States
   const [isPending, startTransition] = useTransition();
-  const [availabilityMessage, setAvailabilityMessage] = useState<string | null>(null);
+  const [availabilityMessage, setAvailabilityMessage] = useState<string | null>(
+    null
+  );
   const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
-  const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
+  const [bookingResult, setBookingResult] = useState<BookingResult | null>(
+    null
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Calculations
-  const selectedRoomType = roomTypes.find((r) => r.room_type_id === selectedTypeId);
+  const selectedRoomType = roomTypes.find(
+    (r) => r.room_type_id === selectedTypeId
+  );
   const pricePerNight = selectedRoomType ? selectedRoomType.base_price : 0;
 
   const d1 = new Date(checkInDate);
   const d2 = new Date(checkOutDate);
   const diffTime = d2.getTime() - d1.getTime();
-  const totalNights = diffTime > 0 ? Math.ceil(diffTime / (1000 * 60 * 60 * 24)) : 0;
+  const totalNights =
+    diffTime > 0 ? Math.ceil(diffTime / (1000 * 60 * 60 * 24)) : 0;
   const estimatedTotal = totalNights * pricePerNight;
 
-  // Handle availability check
   const handleCheckAvailability = () => {
     setErrorMessage(null);
     startTransition(async () => {
-      const res = await checkRoomTypeAvailability(selectedTypeId, checkInDate, checkOutDate);
+      const res = await checkRoomTypeAvailability(
+        selectedTypeId,
+        checkInDate,
+        checkOutDate
+      );
       if (res.available) {
         setIsAvailable(true);
-        setAvailabilityMessage(`✓ Rooms available! (${res.availableCount} available for these dates)`);
+        setAvailabilityMessage(
+          `Available — ${res.availableCount} residence(s) open for these dates.`
+        );
       } else {
         setIsAvailable(false);
-        setAvailabilityMessage(res.message || "No rooms of this type available for these dates.");
+        setAvailabilityMessage(
+          res.message || "No rooms of this type available for these dates."
+        );
       }
     });
   };
 
-  // Handle Form Submission
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -113,13 +127,17 @@ export default function BookingClient({
 
     const fnVal = validatePersonName(firstName, "First Name", 50);
     if (!fnVal.isValid) {
-      setErrorMessage(fnVal.error || "Please enter a valid first name without numbers or symbols.");
+      setErrorMessage(
+        fnVal.error || "Please enter a valid first name without numbers or symbols."
+      );
       return;
     }
 
     const lnVal = validatePersonName(lastName, "Last Name", 50);
     if (!lnVal.isValid) {
-      setErrorMessage(lnVal.error || "Please enter a valid last name without numbers or symbols.");
+      setErrorMessage(
+        lnVal.error || "Please enter a valid last name without numbers or symbols."
+      );
       return;
     }
 
@@ -138,9 +156,15 @@ export default function BookingClient({
     }
 
     if (paymentOption === "online_card" && cardholderName.trim().length > 0) {
-      const chVal = validatePersonName(cardholderName, "Demo Cardholder Name", 100);
+      const chVal = validatePersonName(
+        cardholderName,
+        "Demo Cardholder Name",
+        100
+      );
       if (!chVal.isValid) {
-        setErrorMessage(chVal.error || "Cardholder name must not contain numbers.");
+        setErrorMessage(
+          chVal.error || "Cardholder name must not contain numbers."
+        );
         return;
       }
     }
@@ -177,574 +201,459 @@ export default function BookingClient({
     });
   };
 
-  // If booking succeeded, show confirmation screen
   if (bookingResult && bookingResult.success) {
     return (
-      <div className="max-w-2xl mx-auto py-12 px-4 sm:px-6">
-        <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-8 sm:p-10 shadow-2xl relative overflow-hidden">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-500 flex items-center justify-center mx-auto mb-6">
-            <CheckCircle2 className="w-10 h-10" />
-          </div>
-
-          <div className="text-center">
-            <span className="text-xs font-semibold uppercase tracking-widest text-amber-400">
-              Reservation Submitted
-            </span>
-            <h2 className="text-3xl font-bold font-serif text-white mt-2">
-              Thank You, {firstName}!
-            </h2>
-            <p className="text-slate-400 text-sm mt-2 max-w-md mx-auto">
-              Your booking request has been securely recorded in our reservation system.
+      <div className="max-w-2xl mx-auto py-12 px-5 sm:px-8">
+        <BrandSurface tone="stone" className="p-8 sm:p-10 space-y-6">
+          <div className="text-center space-y-2 border-b border-[#D6CEC0] pb-6">
+            <BrandBadge status="available">Reservation Submitted</BrandBadge>
+            <h1 className="font-serif text-3xl text-[#1E1D1B] mt-2">
+              Thank You, {firstName}
+            </h1>
+            <p className="text-sm text-[#5C574F] max-w-md mx-auto">
+              Your reservation request has been recorded provisionally and is
+              held for 24 hours pending front-desk confirmation.
             </p>
           </div>
 
-          {/* Reference Card */}
-          <div className="mt-8 p-6 rounded-xl bg-slate-950 border border-slate-800 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <span className="text-xs text-slate-400 uppercase tracking-wider">
+          <div className="bg-[#F7F4EE] border border-[#D6CEC0] rounded-[4px] p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D6CEC0] pb-3">
+              <span className="text-[11px] uppercase tracking-[0.14em] text-[#5C574F]">
                 Booking Reference
               </span>
-              <span className="text-xl font-bold text-amber-400 font-mono tracking-wider">
+              <span className="text-xl font-serif text-[#14213D] ah-tabular">
                 {bookingResult.referenceCode}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 text-xs">
+            <dl className="grid grid-cols-2 gap-4 text-xs ah-tabular">
               <div>
-                <span className="text-slate-400 block">Suite Type</span>
-                <span className="text-white font-medium text-sm">
+                <dt className="text-[#5C574F]">Suite Category</dt>
+                <dd className="text-sm font-medium text-[#1E1D1B] mt-0.5">
                   {bookingResult.roomTypeName}
-                </span>
+                </dd>
               </div>
               <div>
-                <span className="text-slate-400 block">Assigned Room</span>
-                <span className="text-white font-medium text-sm">
+                <dt className="text-[#5C574F]">Assigned Room</dt>
+                <dd className="text-sm font-medium text-[#1E1D1B] mt-0.5">
                   Room {bookingResult.roomNumber}
-                </span>
+                </dd>
               </div>
               <div>
-                <span className="text-slate-400 block">Check-in</span>
-                <span className="text-white font-medium text-sm">{checkInDate}</span>
+                <dt className="text-[#5C574F]">Check-In ({AURELMONT_CONTACT.checkInTime})</dt>
+                <dd className="text-sm font-medium text-[#1E1D1B] mt-0.5">
+                  {checkInDate}
+                </dd>
               </div>
               <div>
-                <span className="text-slate-400 block">Check-out</span>
-                <span className="text-white font-medium text-sm">{checkOutDate}</span>
+                <dt className="text-[#5C574F]">Check-Out ({AURELMONT_CONTACT.checkOutTime})</dt>
+                <dd className="text-sm font-medium text-[#1E1D1B] mt-0.5">
+                  {checkOutDate}
+                </dd>
               </div>
               <div>
-                <span className="text-slate-400 block">Duration</span>
-                <span className="text-white font-medium text-sm">
-                  {bookingResult.totalNights} Night{bookingResult.totalNights! > 1 ? "s" : ""}
-                </span>
+                <dt className="text-[#5C574F]">Duration</dt>
+                <dd className="text-sm font-medium text-[#1E1D1B] mt-0.5">
+                  {bookingResult.totalNights} Night
+                  {bookingResult.totalNights && bookingResult.totalNights > 1
+                    ? "s"
+                    : ""}
+                </dd>
               </div>
               <div>
-                <span className="text-slate-400 block">Estimated Total</span>
-                <span className="text-amber-400 font-bold text-sm">
-                  PKR {bookingResult.estimatedTotal?.toLocaleString()}
-                </span>
+                <dt className="text-[#5C574F]">Estimated Total</dt>
+                <dd className="text-sm font-medium text-[#9A7B4F] mt-0.5">
+                  {formatPKR(bookingResult.estimatedTotal || 0)}
+                </dd>
               </div>
-              <div className="col-span-2 pt-2 border-t border-slate-800 flex items-center justify-between">
-                <span className="text-slate-400">Payment Status</span>
-                <span
-                  className={`inline-flex items-center gap-1 font-bold text-xs px-2.5 py-1 rounded-md ${
-                    bookingResult.isPaid
-                      ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                      : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                  }`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {bookingResult.isPaid ? "DEMO PAYMENT RECORDED (Simulated — No Real Charge)" : "PAYMENT DUE ON ARRIVAL"}
-                </span>
-              </div>
+            </dl>
+
+            <div className="pt-3 border-t border-[#D6CEC0] flex items-center justify-between text-xs">
+              <span className="text-[#5C574F]">Payment Status</span>
+              <BrandBadge status={bookingResult.isPaid ? "available" : "cleaning"}>
+                {bookingResult.isPaid
+                  ? "Demo Card Recorded (No Real Charge)"
+                  : "Pay on Arrival"}
+              </BrandBadge>
             </div>
           </div>
 
-          {/* Academic Demonstration Payment Notice */}
-          {bookingResult.isPaid && (
-            <div className="mt-4 p-3.5 rounded-xl bg-slate-950 border border-amber-500/30 text-xs text-slate-300">
-              <span className="font-semibold text-amber-300 block mb-0.5">
-                Academic Demonstration Notice
-              </span>
-              This reservation was recorded using simulated online payment. No financial charge was made to any card or bank account. A simulated payment record (Ref: {bookingResult.referenceCode}) has been established for demonstration purposes.
-            </div>
-          )}
-
-          {/* 24-Hour Approval Policy Alert */}
-          <div className="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3 text-xs text-amber-300">
-            <Clock className="w-5 h-5 shrink-0 mt-0.5 text-amber-400" />
-            <div>
-              <span className="font-semibold block text-amber-200">
-                Staff Approval Policy (24-Hour Hold)
-              </span>
-              Your room is currently locked and held for you. Hotel front desk staff will review and approve your reservation within 24 hours. Payment is settled upon check-in or via online confirmation.
-            </div>
-          </div>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center gap-3 justify-center">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <Link
-              href={`/lookup?ref=${bookingResult.referenceCode}&contact=${encodeURIComponent(phone)}`}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-sm transition text-center shadow-lg shadow-amber-500/10 flex items-center justify-center gap-2"
+              href={`/lookup?ref=${encodeURIComponent(
+                bookingResult.referenceCode || ""
+              )}&contact=${encodeURIComponent(phone || email)}`}
+              className="px-5 py-2.5 text-xs uppercase tracking-[0.1em] font-medium bg-[#14213D] text-[#F7F4EE] rounded-[4px]"
             >
-              Check My Booking Status
-              <ArrowRight className="w-4 h-4" />
+              View Reservation Status
             </Link>
-            <Link
-              href="/"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-sm transition text-center"
+            <button
+              type="button"
+              onClick={() => setBookingResult(null)}
+              className="px-4 py-2.5 text-xs uppercase tracking-[0.1em] border border-[#D6CEC0] bg-[#F7F4EE] text-[#1E1D1B] rounded-[4px] cursor-pointer"
             >
-              Return Home
-            </Link>
+              New Reservation
+            </button>
           </div>
-        </div>
+        </BrandSurface>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-      <div className="text-center mb-10">
-        <span className="text-xs font-semibold uppercase tracking-widest text-amber-500 block mb-1">
-          Online Reservations
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-bold font-serif text-white">
+    <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-10 sm:py-14 space-y-8">
+      <div className="border-b border-[#D6CEC0] pb-6 space-y-2">
+        <p className="text-[11px] uppercase tracking-[0.18em] text-[#9A7B4F] font-medium">
+          Direct Residence Booking
+        </p>
+        <h1 className="font-serif text-3xl sm:text-4xl text-[#1E1D1B]">
           Reserve Your Stay
         </h1>
-        <p className="text-slate-400 text-sm mt-2">
-          Select your dates, review room options, and lock in your reservation with direct staff approval.
+        <p className="text-sm text-[#5C574F] max-w-2xl">
+          Select your suite category, verify live availability, and submit your
+          reservation request. All bookings are held provisionally for 24 hours
+          awaiting front-desk confirmation.
         </p>
       </div>
 
       {errorMessage && (
-        <div className="mb-8 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center gap-3 text-sm">
-          <ShieldAlert className="w-5 h-5 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
+        <BrandAlert tone="error" title="Reservation Notice">
+          {errorMessage}
+        </BrandAlert>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* Step 1: Select Room and Dates */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-6">
-          <div className="flex items-center gap-2 text-white font-semibold text-lg border-b border-slate-800 pb-3">
-            <Calendar className="w-5 h-5 text-amber-500" />
-            <span>1. Dates &amp; Room Selection</span>
-          </div>
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+      >
+        <div className="lg:col-span-8 space-y-6">
+          {/* 1. Suite & Dates */}
+          <BrandSurface tone="stone" className="p-6 sm:p-8 space-y-5">
+            <h2 className="font-serif text-2xl text-[#1E1D1B]">
+              1. Suite Selection &amp; Residency Dates
+            </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                Check-in Date (After 2:00 PM)
+            <div className="space-y-2">
+              <label
+                htmlFor="room-type"
+                className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#5C574F] block"
+              >
+                Suite Category
               </label>
-              <input
+              <select
+                id="room-type"
+                value={selectedTypeId}
+                onChange={(e) => {
+                  setSelectedTypeId(Number(e.target.value));
+                  setIsAvailable(null);
+                  setAvailabilityMessage(null);
+                }}
+                className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#D6CEC0] rounded-[4px] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
+              >
+                {roomTypes.map((rt) => (
+                  <option key={rt.room_type_id} value={rt.room_type_id}>
+                    {rt.name} — {formatPKR(rt.base_price)} / night (Max{" "}
+                    {rt.max_adults} Adults)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <BrandInput
+                id="check-in"
                 type="date"
-                min={formatDate(today)}
+                label="Check-In Date"
                 value={checkInDate}
-                onChange={(e) => setCheckInDate(e.target.value)}
+                min={formatDate(today)}
+                onChange={(e) => {
+                  setCheckInDate(e.target.value);
+                  setIsAvailable(null);
+                  setAvailabilityMessage(null);
+                }}
                 required
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
               />
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                Check-out Date (Before 12:00 PM)
-              </label>
-              <input
+              <BrandInput
+                id="check-out"
                 type="date"
-                min={checkInDate}
+                label="Check-Out Date"
                 value={checkOutDate}
-                onChange={(e) => setCheckOutDate(e.target.value)}
+                min={checkInDate}
+                onChange={(e) => {
+                  setCheckOutDate(e.target.value);
+                  setIsAvailable(null);
+                  setAvailabilityMessage(null);
+                }}
                 required
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
               />
             </div>
-          </div>
 
-          {/* Room Type Selector */}
-          <div>
-            <label className="text-xs font-medium text-slate-400 block mb-2">
-              Choose Suite Category
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {roomTypes.map((rt) => {
-                const isSelected = rt.room_type_id === selectedTypeId;
-                return (
-                  <button
-                    type="button"
-                    key={rt.room_type_id}
-                    onClick={() => {
-                      setSelectedTypeId(rt.room_type_id);
-                      setIsAvailable(null);
-                      setAvailabilityMessage(null);
-                    }}
-                    className={`p-4 rounded-xl border text-left transition-all ${
-                      isSelected
-                        ? "bg-amber-500/10 border-amber-500 text-white shadow-md shadow-amber-500/10"
-                        : "bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700"
-                    }`}
-                  >
-                    <div className="font-semibold text-sm">{rt.name}</div>
-                    <div className="text-xs text-amber-400 font-bold mt-1">
-                      PKR {rt.base_price.toLocaleString()}
-                      <span className="text-[10px] text-slate-400 font-normal">/nt</span>
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-2 flex items-center gap-1">
-                      <Users className="w-3 h-3" />
-                      <span>Max {rt.max_adults} Adults</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Guests count */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-end">
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                Adults
-              </label>
-              <select
-                value={adults}
-                onChange={(e) => setAdults(Number(e.target.value))}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
-              >
-                {[1, 2, 3, 4].map((n) => (
-                  <option key={n} value={n}>
-                    {n} Adult{n > 1 ? "s" : ""}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="adults"
+                  className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#5C574F]"
+                >
+                  Adults
+                </label>
+                <input
+                  id="adults"
+                  type="number"
+                  min={1}
+                  max={selectedRoomType?.max_adults || 4}
+                  value={adults}
+                  onChange={(e) => setAdults(Number(e.target.value))}
+                  className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#D6CEC0] rounded-[4px] text-sm text-[#1E1D1B] ah-tabular"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="children"
+                  className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#5C574F]"
+                >
+                  Children
+                </label>
+                <input
+                  id="children"
+                  type="number"
+                  min={0}
+                  max={selectedRoomType?.max_children ?? 3}
+                  value={children}
+                  onChange={(e) => setChildren(Number(e.target.value))}
+                  className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#D6CEC0] rounded-[4px] text-sm text-[#1E1D1B] ah-tabular"
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                Children
-              </label>
-              <select
-                value={children}
-                onChange={(e) => setChildren(Number(e.target.value))}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
-              >
-                {[0, 1, 2, 3].map((n) => (
-                  <option key={n} value={n}>
-                    {n} Child{n > 1 ? "ren" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <button
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+              <BrandButton
                 type="button"
+                variant="secondary"
                 onClick={handleCheckAvailability}
-                disabled={isPending}
-                className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition border border-slate-700 flex items-center justify-center gap-2"
+                loading={isPending}
               >
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                {isPending ? "Checking..." : "Verify Availability"}
-              </button>
-            </div>
-          </div>
+                Verify Live Availability
+              </BrandButton>
 
-          {availabilityMessage && (
-            <div
-              className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
-                isAvailable
-                  ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-300"
-                  : "bg-rose-500/10 border border-rose-500/20 text-rose-300"
-              }`}
-            >
-              {isAvailable ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-              ) : (
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+              {availabilityMessage && (
+                <span
+                  className={`text-xs font-medium ${
+                    isAvailable ? "text-[#3F5E4D]" : "text-[#8C3B2B]"
+                  }`}
+                >
+                  {availabilityMessage}
+                </span>
               )}
-              <span>{availabilityMessage}</span>
             </div>
-          )}
-        </div>
+          </BrandSurface>
 
-        {/* Step 2: Guest Details */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-6">
-          <div className="flex items-center gap-2 text-white font-semibold text-lg border-b border-slate-800 pb-3">
-            <Users className="w-5 h-5 text-amber-500" />
-            <span>2. Guest Information</span>
-          </div>
+          {/* 2. Guest Information */}
+          <BrandSurface tone="ivory" className="p-6 sm:p-8 space-y-5">
+            <h2 className="font-serif text-2xl text-[#1E1D1B]">
+              2. Guest Registration Details
+            </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                First Name <span className="text-amber-500">*</span>
-              </label>
-              <input
-                type="text"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <BrandInput
+                id="first-name"
+                label="First Name *"
+                placeholder="e.g. Tariq"
                 value={firstName}
-                onChange={(e) => setFirstName(e.target.value.replace(/[0-9]/g, ""))}
-                onPaste={(e) => {
-                  e.preventDefault();
-                  const p = e.clipboardData.getData("text").replace(/[0-9]/g, "");
-                  setFirstName(p);
-                }}
-                placeholder="Ahmed"
+                onChange={(e) => setFirstName(e.target.value)}
                 required
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
               />
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                Last Name <span className="text-amber-500">*</span>
-              </label>
-              <input
-                type="text"
+              <BrandInput
+                id="last-name"
+                label="Last Name *"
+                placeholder="e.g. Mahmood"
                 value={lastName}
-                onChange={(e) => setLastName(e.target.value.replace(/[0-9]/g, ""))}
-                onPaste={(e) => {
-                  e.preventDefault();
-                  const p = e.clipboardData.getData("text").replace(/[0-9]/g, "");
-                  setLastName(p);
-                }}
-                placeholder="Khan"
+                onChange={(e) => setLastName(e.target.value)}
                 required
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
               />
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                Phone Number <span className="text-amber-500">*</span>
-              </label>
-              <input
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <BrandInput
+                id="phone"
                 type="tel"
-                inputMode="tel"
+                label="Phone Number *"
+                placeholder="e.g. +923001234567"
                 value={phone}
                 onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
-                onPaste={(e) => {
-                  e.preventDefault();
-                  const p = sanitizePhoneInput(e.clipboardData.getData("text"));
-                  setPhone(p);
-                }}
-                placeholder="03001234567 or +923001234567"
                 required
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm font-mono"
               />
-              <span className="text-[10px] text-slate-500 mt-1 block">11-digit national or '+' with international country code (e.g. +14155552671).</span>
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                Email Address (Optional for verification)
-              </label>
-              <input
+              <BrandInput
+                id="email"
                 type="email"
+                label="Email Address"
+                placeholder="guest@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ahmed.khan@example.com"
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
               />
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                Gender
-              </label>
-              <select
-                value={gender}
-                onChange={(e) => setGender(e.target.value as "M" | "F" | "Other")}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
-              >
-                <option value="M">Male</option>
-                <option value="F">Female</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-slate-400 block mb-1.5">
-                Nationality
-              </label>
-              <input
-                type="text"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="gender"
+                  className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#5C574F]"
+                >
+                  Gender
+                </label>
+                <select
+                  id="gender"
+                  value={gender}
+                  onChange={(e) =>
+                    setGender(e.target.value as "M" | "F" | "Other")
+                  }
+                  className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#D6CEC0] rounded-[4px] text-sm text-[#1E1D1B]"
+                >
+                  <option value="M">Male</option>
+                  <option value="F">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <BrandInput
+                id="nationality"
+                label="Nationality"
                 value={nationality}
-                onChange={(e) => setNationality(e.target.value.replace(/[0-9]/g, ""))}
-                onPaste={(e) => {
-                  e.preventDefault();
-                  const p = e.clipboardData.getData("text").replace(/[0-9]/g, "");
-                  setNationality(p);
-                }}
-                placeholder="Pakistani"
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
+                onChange={(e) => setNationality(e.target.value)}
               />
             </div>
-          </div>
 
-          <div>
-            <label className="text-xs font-medium text-slate-400 block mb-1.5">
-              Special Requests or Arrival Notes
-            </label>
-            <textarea
-              rows={2}
-              value={specialRequests}
-              onChange={(e) => setSpecialRequests(e.target.value)}
-              placeholder="e.g. Quiet room preferred, arriving after 8:00 PM, extra towels..."
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-amber-500 transition text-sm"
-            />
-          </div>
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="special-requests"
+                className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#5C574F]"
+              >
+                Special Requests (Optional)
+              </label>
+              <textarea
+                id="special-requests"
+                rows={3}
+                value={specialRequests}
+                onChange={(e) => setSpecialRequests(e.target.value)}
+                placeholder="Dietary preferences, late arrival, quiet wing request..."
+                className="w-full px-3 py-2 bg-[#F7F4EE] border border-[#D6CEC0] rounded-[4px] text-sm text-[#1E1D1B] placeholder:text-[#5C574F]/60 focus:outline-none focus:border-[#14213D]"
+              />
+            </div>
+          </BrandSurface>
 
-        {/* Payment Arrangement Section */}
-        <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-amber-500" />
-              Payment Arrangement
-            </h3>
-            <span className="text-xs text-slate-400">Select payment preference</span>
-          </div>
+          {/* 3. Settlement Preference */}
+          <BrandSurface tone="ivory" className="p-6 sm:p-8 space-y-5">
+            <h2 className="font-serif text-2xl text-[#1E1D1B]">
+              3. Payment &amp; Settlement Preference
+            </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Pay on Arrival Option */}
-            <label
-              className={`p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-3 ${
-                paymentOption === "pay_on_arrival"
-                  ? "bg-amber-500/10 border-amber-500/50 ring-1 ring-amber-500/40"
-                  : "bg-slate-950/60 border-slate-800 hover:border-slate-700"
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <input
-                  type="radio"
-                  name="paymentOption"
-                  value="pay_on_arrival"
-                  checked={paymentOption === "pay_on_arrival"}
-                  onChange={() => setPaymentOption("pay_on_arrival")}
-                  className="mt-1 text-amber-500 focus:ring-amber-500 cursor-pointer"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <button
+                type="button"
+                onClick={() => setPaymentOption("pay_on_arrival")}
+                className={`p-4 text-left border rounded-[4px] transition-colors cursor-pointer ${
+                  paymentOption === "pay_on_arrival"
+                    ? "bg-[#EFEAE0] border-[#14213D]"
+                    : "bg-[#F7F4EE] border-[#D6CEC0]"
+                }`}
+              >
+                <p className="text-xs font-medium uppercase tracking-[0.1em] text-[#1E1D1B]">
+                  Pay on Arrival
+                </p>
+                <p className="text-xs text-[#5C574F] mt-1">
+                  Settle at reception upon check-in (cash or card).
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentOption("online_card")}
+                className={`p-4 text-left border rounded-[4px] transition-colors cursor-pointer ${
+                  paymentOption === "online_card"
+                    ? "bg-[#EFEAE0] border-[#14213D]"
+                    : "bg-[#F7F4EE] border-[#D6CEC0]"
+                }`}
+              >
+                <p className="text-xs font-medium uppercase tracking-[0.1em] text-[#1E1D1B]">
+                  Online Card (Demo Mode)
+                </p>
+                <p className="text-xs text-[#5C574F] mt-1">
+                  Simulated pre-settlement record — no real card is charged.
+                </p>
+              </button>
+            </div>
+
+            {paymentOption === "online_card" && (
+              <div className="p-4 bg-[#EFEAE0] border border-[#D6CEC0] rounded-[4px] space-y-3">
+                <p className="text-xs text-[#9A6B2F]">
+                  Academic Demo Mode: Simulated card ending in 4242. No real
+                  financial transaction is processed.
+                </p>
+                <BrandInput
+                  id="cardholder-name"
+                  label="Cardholder Name (Demo)"
+                  placeholder="Name on card"
+                  value={cardholderName}
+                  onChange={(e) => setCardholderName(e.target.value)}
                 />
-                <div>
-                  <div className="text-sm font-semibold text-white">Pay at Hotel on Arrival</div>
-                  <div className="text-xs text-slate-400 mt-1">
-                    No card required right now. Settle your bill with Cash, Card, or Bank Transfer when checking in at Front Desk.
-                  </div>
-                </div>
               </div>
-              <span className="text-[10px] uppercase font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 w-fit">
-                Zero Prepayment
-              </span>
-            </label>
-
-            {/* Pay Online Now Option (Academic Demo) */}
-            <label
-              className={`p-4 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-3 ${
-                paymentOption === "online_card"
-                  ? "bg-amber-500/10 border-amber-500/50 ring-1 ring-amber-500/40"
-                  : "bg-slate-950/60 border-slate-800 hover:border-slate-700"
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <input
-                  type="radio"
-                  name="paymentOption"
-                  value="online_card"
-                  checked={paymentOption === "online_card"}
-                  onChange={() => setPaymentOption("online_card")}
-                  className="mt-1 text-amber-500 focus:ring-amber-500 cursor-pointer"
-                />
-                <div>
-                  <div className="text-sm font-semibold text-white">Simulated Card Payment (Academic Demo Only)</div>
-                  <div className="text-xs text-slate-400 mt-1">
-                    Simulates instant room payment confirmation for demonstration purposes. No real card authorization or money transfer occurs.
-                  </div>
-                </div>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 w-fit">
-                Simulated Demo Payment
-              </span>
-            </label>
-          </div>
-
-          {/* Card Input Drawer (Academic Demo — No CVV/Expiry Collected) */}
-          {paymentOption === "online_card" && (
-            <div className="mt-4 p-5 rounded-xl bg-slate-950 border border-amber-500/30 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                <span className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
-                  Simulated Card Payment — Demo Mode
-                </span>
-                <span className="text-[11px] text-amber-400/80 font-mono">Academic Demonstration</span>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-200">
-                <strong>Academic Demo Notice:</strong> This system is an educational demonstration. Do NOT enter real credit card numbers or banking credentials. No payment gateway is connected, and no card authorization or money transfer occurs. CVV and expiry dates are not collected.
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-medium text-slate-400 block mb-1">
-                    Demo Cardholder Name <span className="text-slate-500">(Optional for demo)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={cardholderName}
-                    onChange={(e) => setCardholderName(e.target.value.replace(/[0-9]/g, ""))}
-                    onPaste={(e) => {
-                      e.preventDefault();
-                      const paste = e.clipboardData.getData("text").replace(/[0-9]/g, "");
-                      setCardholderName(paste);
-                    }}
-                    placeholder="e.g. DEMO GUEST"
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:border-amber-500 text-xs uppercase"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <CreditCard className="w-4 h-4 text-amber-400" />
-                      <span className="text-xs text-slate-300">Simulated Demo Card:</span>
-                    </div>
-                    <span className="font-mono font-bold text-amber-400 text-xs tracking-wider">•••• •••• •••• 4242</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    This is a simulated payment for academic demonstration only. No card details are collected and no real payment is processed.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Rate Summary & Submit Bar */}
-        <div className="p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-amber-950/20 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div>
-            <div className="text-xs text-slate-400">
-              Estimated Total ({totalNights} Night{totalNights > 1 ? "s" : ""})
-            </div>
-            <div className="text-3xl font-bold font-serif text-amber-400">
-              PKR {estimatedTotal > 0 ? estimatedTotal.toLocaleString() : "0"}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-1">
-              Includes room rate snapshot and applicable hotel room levies.
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isPending || totalNights <= 0}
-            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 disabled:opacity-50 text-slate-950 font-bold text-base transition shadow-xl shadow-amber-500/20 active:scale-95 flex items-center justify-center gap-2"
-          >
-            {isPending ? (
-              <span>Confirming Lock...</span>
-            ) : (
-              <>
-                <span>Confirm &amp; Request Reservation</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
             )}
-          </button>
+          </BrandSurface>
         </div>
+
+        {/* Summary Sidebar */}
+        <aside className="lg:col-span-4 bg-[#EFEAE0] border border-[#D6CEC0] rounded-[4px] p-6 sm:p-8 space-y-5 lg:sticky lg:top-8">
+          <h2 className="font-serif text-2xl text-[#1E1D1B] border-b border-[#D6CEC0] pb-3">
+            Reservation Summary
+          </h2>
+
+          <dl className="space-y-3 text-xs ah-tabular">
+            <div className="flex justify-between">
+              <dt className="text-[#5C574F]">Suite Category</dt>
+              <dd className="font-medium text-[#1E1D1B]">
+                {selectedRoomType?.name || "—"}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-[#5C574F]">Nightly Tariff</dt>
+              <dd className="font-medium text-[#1E1D1B]">
+                {formatPKR(pricePerNight)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-[#5C574F]">Duration</dt>
+              <dd className="font-medium text-[#1E1D1B]">
+                {totalNights} Night{totalNights === 1 ? "" : "s"}
+              </dd>
+            </div>
+            <div className="flex justify-between pt-3 border-t border-[#D6CEC0] text-sm">
+              <dt className="font-medium text-[#1E1D1B]">Estimated Total</dt>
+              <dd className="font-serif text-xl text-[#9A7B4F]">
+                {formatPKR(estimatedTotal)}
+              </dd>
+            </div>
+          </dl>
+
+          <BrandButton
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={isPending}
+            className="w-full"
+          >
+            Submit Reservation Request
+          </BrandButton>
+
+          <p className="text-[11px] text-[#5C574F] leading-relaxed">
+            By submitting, you agree to our{" "}
+            <Link href="/terms" className="underline text-[#14213D]">
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="underline text-[#14213D]">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </aside>
       </form>
     </div>
   );

@@ -15,26 +15,6 @@ import {
   validateStaffPassword,
   sanitizePhoneInput,
 } from "@/lib/validation";
-import {
-  Users,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  CheckCircle2,
-  XCircle,
-  Phone,
-  Mail,
-  Calendar,
-  Crown,
-  UserPlus,
-  Wrench,
-  Sparkles,
-  KeyRound,
-  Eye,
-  EyeOff,
-  Lock,
-  AlertCircle,
-} from "lucide-react";
 
 interface StaffItem {
   staff_id: number;
@@ -245,11 +225,11 @@ export default function StaffClient({
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white flex items-center gap-3">
-            <Users className="w-7 h-7 text-amber-500" />
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E1D1B] flex items-center gap-3">
+            
             {isAdmin ? "Staff & Access Control Management" : "Hotel Staff Directory"}
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[#5C574F] mt-1">
             {isAdmin
               ? "Comprehensive administration of hotel staff accounts, system credentials, and active permissions."
               : "Overview of registered hotel staff members, assigned departments, and contact information."}
@@ -259,9 +239,9 @@ export default function StaffClient({
         {isAdmin && (
           <button
             onClick={() => setCreateModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs transition shadow-lg shadow-amber-500/10 flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+            className="px-4 py-2.5 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] text-[#F7F4EE] font-semibold text-xs transition  flex items-center gap-2 cursor-pointer self-start sm:self-auto"
           >
-            <UserPlus className="w-4 h-4" />
+            
             Create Staff Account
           </button>
         )}
@@ -269,26 +249,21 @@ export default function StaffClient({
 
       {message && (
         <div
-          className={`p-4 rounded-xl border text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-[4px] border text-sm flex items-center gap-2 ${
             message.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-              : "bg-red-500/10 border-red-500/30 text-red-400"
+              ? "bg-[#3F5E4D]/10 border-[#3F5E4D]/35 text-[#3F5E4D]"
+              : "bg-[#8C3B2B]/10 border-[#8C3B2B]/35 text-[#8C3B2B]"
           }`}
         >
-          {message.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          ) : (
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-          )}
           {message.text}
         </div>
       )}
 
       {/* Staff Roster Table */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-xl">
+      <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] overflow-hidden ">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+            <thead className="bg-[#F7F4EE] text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] border-b border-[#D6CEC0]">
               <tr>
                 <th className="py-3.5 px-4">Staff ID</th>
                 <th className="py-3.5 px-4">Staff Member</th>
@@ -299,25 +274,22 @@ export default function StaffClient({
                 {isAdmin && <th className="py-3.5 px-4 text-right">Access Action</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[#D6CEC0]">
               {members.map((s) => {
                 const roleLower = s.role_name.toLowerCase();
                 const isSystem = s.staff_id === 1;
 
                 return (
-                  <tr key={s.staff_id} className="hover:bg-slate-850/40 transition">
-                    <td className="py-4 px-4 font-mono font-medium text-amber-400">
+                  <tr key={s.staff_id} className="hover:bg-[#E6DFD1] transition">
+                    <td className="py-4 px-4 font-mono font-medium text-[#9A7B4F]">
                       #{s.staff_id}
                     </td>
 
                     <td className="py-4 px-4">
-                      <div className="font-semibold text-white flex items-center gap-2">
+                      <div className="font-semibold text-[#1E1D1B] flex items-center gap-2">
                         {s.full_name}
-                        {roleLower === "admin" && (
-                          <Crown className="w-3.5 h-3.5 text-amber-400" />
-                        )}
                       </div>
-                      <div className="text-xs text-slate-400 font-mono">
+                      <div className="text-xs text-[#5C574F] font-mono">
                         @{s.username}
                       </div>
                     </td>
@@ -326,44 +298,39 @@ export default function StaffClient({
                       <span
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
                           roleLower === "admin"
-                            ? "bg-red-500/10 text-red-400 border border-red-500/20"
+                            ? "bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35"
                             : roleLower === "manager"
-                            ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                            ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
                             : roleLower === "receptionist"
-                            ? "bg-sky-500/10 text-sky-400 border border-sky-500/20"
+                            ? "bg-[#14213D]/10 text-[#14213D] border border-[#14213D]/30"
                             : roleLower === "maintenance"
-                            ? "bg-orange-500/10 text-orange-400 border border-orange-500/20"
-                            : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                            ? "bg-[#9A6B2F]/10 text-[#9A6B2F] border border-[#9A6B2F]/35"
+                            : "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35"
                         }`}
                       >
-                        {roleLower === "admin" && <Crown className="w-3 h-3" />}
-                        {roleLower === "manager" && <KeyRound className="w-3 h-3" />}
-                        {roleLower === "receptionist" && <ShieldCheck className="w-3 h-3" />}
-                        {roleLower === "maintenance" && <Wrench className="w-3 h-3" />}
-                        {roleLower === "housekeeping" && <Sparkles className="w-3 h-3" />}
                         {s.role_name}
                       </span>
-                      <div className="text-[11px] text-slate-500 mt-1 max-w-xs truncate">
+                      <div className="text-[11px] text-[#5C574F] mt-1 max-w-xs truncate">
                         {s.role_description}
                       </div>
                     </td>
 
                     <td className="py-4 px-4 text-xs">
                       {s.phone && (
-                        <div className="flex items-center gap-1.5 text-slate-300">
-                          <Phone className="w-3 h-3 text-slate-500" />
+                        <div className="flex items-center gap-1.5 text-[#1E1D1B]">
+                          
                           {s.phone}
                         </div>
                       )}
                       {s.email && (
-                        <div className="flex items-center gap-1.5 text-slate-400 mt-0.5">
-                          <Mail className="w-3 h-3 text-slate-500" />
+                        <div className="flex items-center gap-1.5 text-[#5C574F] mt-0.5">
+                          
                           {s.email}
                         </div>
                       )}
                     </td>
 
-                    <td className="py-4 px-4 text-xs text-slate-400 font-mono">
+                    <td className="py-4 px-4 text-xs text-[#5C574F] font-mono">
                       {s.hire_date}
                     </td>
 
@@ -371,15 +338,10 @@ export default function StaffClient({
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                           s.is_active
-                            ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                            : "bg-red-500/10 text-red-400 border border-red-500/20"
+                            ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35"
+                            : "bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35"
                         }`}
                       >
-                        {s.is_active ? (
-                          <CheckCircle2 className="w-3 h-3" />
-                        ) : (
-                          <XCircle className="w-3 h-3" />
-                        )}
                         {s.is_active ? "Active" : "Disabled"}
                       </span>
                     </td>
@@ -387,7 +349,7 @@ export default function StaffClient({
                     {isAdmin && (
                       <td className="py-4 px-4 text-right">
                         {isSystem ? (
-                          <span className="text-[11px] text-slate-500 italic">
+                          <span className="text-[11px] text-[#5C574F] italic">
                             System Lock
                           </span>
                         ) : (
@@ -396,20 +358,20 @@ export default function StaffClient({
                               <button
                                 onClick={() => handleOpenResetModal(s)}
                                 disabled={isPending}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                className="px-2.5 py-1.5 rounded-[4px] text-xs font-semibold bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                 title={`Reset password for @${s.username}`}
                               >
-                                <KeyRound className="w-3 h-3" />
+                                
                                 Reset Password
                               </button>
                             )}
                             <button
                               onClick={() => handleToggle(s.staff_id, s.is_active)}
                               disabled={isPending}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
+                              className={`px-3 py-1.5 rounded-[4px] text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
                                 s.is_active
-                                  ? "bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 border border-slate-700 hover:border-red-500/30"
-                                  : "bg-emerald-500 hover:bg-emerald-600 text-slate-950"
+                                  ? "bg-[#E6DFD1] hover:bg-[#8C3B2B]/10 text-[#F7F4EE] hover:text-[#8C3B2B] border border-[#D6CEC0] hover:border-[#8C3B2B]/35"
+                                  : "bg-emerald-500 hover:bg-[#3F5E4D] text-[#F7F4EE]"
                               }`}
                             >
                               {s.is_active ? "Deactivate" : "Activate"}
@@ -428,20 +390,20 @@ export default function StaffClient({
 
       {/* Create Staff Account Modal (Admin Exclusive) */}
       {createModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
-              <UserPlus className="w-5 h-5 text-amber-500" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-lg rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+              
               Create Staff Account
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#5C574F] mt-1">
               Add a new staff member and assign their departmental role and system credentials.
             </p>
 
             <form action={handleCreateStaff} className="mt-4 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     First Name
                   </label>
                   <input
@@ -456,11 +418,11 @@ export default function StaffClient({
                       setNewFirstName((prev) => (prev + text).slice(0, 50));
                     }}
                     placeholder="e.g. Tariq"
-                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Last Name
                   </label>
                   <input
@@ -475,14 +437,14 @@ export default function StaffClient({
                       setNewLastName((prev) => (prev + text).slice(0, 50));
                     }}
                     placeholder="e.g. Khan"
-                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Username
                   </label>
                   <input
@@ -492,11 +454,11 @@ export default function StaffClient({
                     value={newUsername}
                     onChange={(e) => setNewUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_\-\.]/g, "").slice(0, 30))}
                     placeholder="e.g. tkhan"
-                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500 font-mono"
+                    className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Temporary Password
                   </label>
                   <input
@@ -506,19 +468,19 @@ export default function StaffClient({
                     value={createPassword}
                     onChange={(e) => setCreatePassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                   Departmental Role
                 </label>
                 <select
                   name="roleId"
                   required
-                  className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                 >
                   {roles.map((r) => (
                     <option key={r.role_id} value={r.role_id}>
@@ -530,7 +492,7 @@ export default function StaffClient({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Email Address
                   </label>
                   <input
@@ -539,11 +501,11 @@ export default function StaffClient({
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     placeholder="tkhan@hotel.com"
-                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Phone Number
                   </label>
                   <input
@@ -558,23 +520,23 @@ export default function StaffClient({
                       setNewPhone(text);
                     }}
                     placeholder="03001234567 or +923001234567"
-                    className="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500 font-mono"
+                    className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D] font-mono"
                   />
                 </div>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="mt-6 pt-4 border-t border-[#D6CEC0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setCreateModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                  className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] disabled:opacity-50 text-[#F7F4EE] text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
                 >
                   {isPending ? "Creating Account..." : "Create Account"}
                 </button>
@@ -586,32 +548,32 @@ export default function StaffClient({
 
       {/* Reset Staff Password Modal (Admin Exclusive) */}
       {resetModalStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-amber-500" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 ">
+          <div className="w-full max-w-lg rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <div className="flex items-center justify-between pb-3 border-b border-[#D6CEC0]">
+              <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+                
                 Reset Staff Password
               </h3>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#E6DFD1] text-[#1E1D1B] font-mono">
                 Staff ID #{resetModalStaff.staff_id}
               </span>
             </div>
 
             {/* Target Account Summary */}
-            <div className="mt-4 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between">
+            <div className="mt-4 p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] flex items-center justify-between">
               <div>
-                <p className="text-sm font-semibold text-white">{resetModalStaff.full_name}</p>
-                <p className="text-xs text-slate-400 font-mono">@{resetModalStaff.username}</p>
+                <p className="text-sm font-semibold text-[#1E1D1B]">{resetModalStaff.full_name}</p>
+                <p className="text-xs text-[#5C574F] font-mono">@{resetModalStaff.username}</p>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium">
+              <span className="text-xs px-2.5 py-1 rounded-md bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 font-medium">
                 {resetModalStaff.role_name}
               </span>
             </div>
 
             {resetError && (
-              <div className="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <div className="mt-4 p-3 rounded-[4px] bg-[#8C3B2B]/10 border border-[#8C3B2B]/35 text-[#8C3B2B] text-xs flex items-center gap-2">
+                
                 <span>{resetError}</span>
               </div>
             )}
@@ -619,7 +581,7 @@ export default function StaffClient({
             <form onSubmit={handleResetPassword} className="mt-4 space-y-4">
               {/* New Password Input */}
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                   New Password
                 </label>
                 <div className="relative">
@@ -629,22 +591,22 @@ export default function StaffClient({
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
                     placeholder="Enter new strong password"
-                    className="w-full p-2.5 pr-10 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full p-2.5 pr-10 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C574F] hover:text-[#1E1D1B] transition"
                     title={showNewPassword ? "Hide password" : "Show password"}
                   >
-                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showNewPassword ? "Hide" : "Show"}
                   </button>
                 </div>
               </div>
 
               {/* Confirm Password Input */}
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                   Confirm New Password
                 </label>
                 <div className="relative">
@@ -654,60 +616,60 @@ export default function StaffClient({
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
                     placeholder="Re-enter new password"
-                    className="w-full p-2.5 pr-10 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full p-2.5 pr-10 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C574F] hover:text-[#1E1D1B] transition"
                     title={showConfirmPassword ? "Hide password" : "Show password"}
                   >
-                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showConfirmPassword ? "Hide" : "Show"}
                   </button>
                 </div>
               </div>
 
               {/* Password Policy Guidelines */}
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1.5">
-                <p className="font-semibold text-slate-300 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
+              <div className="p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-xs space-y-1.5">
+                <p className="font-semibold text-[#1E1D1B] flex items-center gap-1.5">
+                  
                   Security Policy Requirements:
                 </p>
                 <div className="grid grid-cols-2 gap-1 text-[11px]">
-                  <span className={newPassword.length >= 12 && newPassword.length <= 128 ? "text-emerald-400" : "text-slate-500"}>
+                  <span className={newPassword.length >= 12 && newPassword.length <= 128 ? "text-[#3F5E4D]" : "text-[#5C574F]"}>
                     • 12 to 128 characters
                   </span>
-                  <span className={/[A-Z]/.test(newPassword) ? "text-emerald-400" : "text-slate-500"}>
+                  <span className={/[A-Z]/.test(newPassword) ? "text-[#3F5E4D]" : "text-[#5C574F]"}>
                     • 1+ uppercase letter
                   </span>
-                  <span className={/[a-z]/.test(newPassword) ? "text-emerald-400" : "text-slate-500"}>
+                  <span className={/[a-z]/.test(newPassword) ? "text-[#3F5E4D]" : "text-[#5C574F]"}>
                     • 1+ lowercase letter
                   </span>
-                  <span className={/[0-9]/.test(newPassword) ? "text-emerald-400" : "text-slate-500"}>
+                  <span className={/[0-9]/.test(newPassword) ? "text-[#3F5E4D]" : "text-[#5C574F]"}>
                     • 1+ digit (0-9)
                   </span>
-                  <span className={/[^A-Za-z0-9]/.test(newPassword) ? "text-emerald-400" : "text-slate-500"}>
+                  <span className={/[^A-Za-z0-9]/.test(newPassword) ? "text-[#3F5E4D]" : "text-[#5C574F]"}>
                     • 1+ special symbol
                   </span>
-                  <span className={newPassword.length > 0 && newPassword === confirmPassword ? "text-emerald-400" : "text-slate-500"}>
+                  <span className={newPassword.length > 0 && newPassword === confirmPassword ? "text-[#3F5E4D]" : "text-[#5C574F]"}>
                     • Passwords match
                   </span>
                 </div>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="mt-6 pt-4 border-t border-[#D6CEC0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={handleCloseResetModal}
                   disabled={isPending}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                  className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] disabled:opacity-50 text-[#F7F4EE] text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
                 >
                   {isPending ? "Resetting Password..." : "Update Password"}
                 </button>

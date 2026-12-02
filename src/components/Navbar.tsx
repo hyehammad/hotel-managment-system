@@ -12,10 +12,10 @@ export default function Navbar() {
           </div>
           <div>
             <span className="text-xl font-bold tracking-tight text-white block leading-tight font-serif">
-              Grand Horizon
+              AURELMONT HOUSE
             </span>
             <span className="text-xs text-amber-400 font-medium tracking-widest uppercase block">
-              Hotel & Suites
+              Domaine d&apos;Aurelmont
             </span>
           </div>
         </Link>

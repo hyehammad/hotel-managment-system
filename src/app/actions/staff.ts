@@ -1532,7 +1532,9 @@ export async function getHousekeepingDashboardData() {
     take: 100,
   });
 
-  const pendingTasks = allTasks.filter((t) => t.status === "pending");
+  const pendingTasks = allTasks.filter(
+    (t) => t.status === "pending" && t.rooms?.status !== "maintenance"
+  );
   const inProgressTasks = allTasks.filter((t) => t.status === "in_progress");
   const completedTasks = allTasks.filter((t) => t.status === "done");
 
@@ -2443,6 +2445,16 @@ export async function submitHousekeepingRoomStatus(
   });
 
   if (!room) return { success: false, error: "Room not found." };
+
+  if (
+    room.status === "maintenance" &&
+    (selectedStatus === "in_progress" || selectedStatus === "cleaned")
+  ) {
+    return {
+      success: false,
+      error: `Room ${room.room_number} is currently under maintenance and cannot enter the cleaning workflow until repairs are completed.`,
+    };
+  }
 
   if (selectedStatus === "in_progress") {
     // In Progress: Housekeeping started cleaning

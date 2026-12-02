@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { GuestShell } from "@/components/layout/GuestShell";
 import BookingClient from "./BookingClient";
 
 export const dynamic = "force-dynamic";
@@ -29,15 +28,11 @@ export default async function BookPage({
   }));
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-amber-500 selection:text-slate-950">
-      <Navbar />
-      <main className="flex-1">
-        <BookingClient
-          roomTypes={formattedRoomTypes}
-          initialRoomTypeId={initialTypeId}
-        />
-      </main>
-      <Footer />
-    </div>
+    <GuestShell>
+      <BookingClient
+        roomTypes={formattedRoomTypes}
+        initialRoomTypeId={initialTypeId}
+      />
+    </GuestShell>
   );
 }

@@ -13,7 +13,7 @@ export default function Footer() {
                 <Hotel className="w-5 h-5" />
               </div>
               <span className="text-lg font-bold text-white font-serif">
-                Grand Horizon
+                AURELMONT HOUSE
               </span>
             </div>
             <p className="text-sm leading-relaxed text-slate-400">
@@ -83,14 +83,14 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-amber-500 shrink-0" />
-                <span>reservations@grandhorizon.hotel</span>
+                <span>concierge@aurelmonthouse.com</span>
               </li>
             </ul>
           </div>
         </div>
 
         <div className="border-t border-slate-900 mt-12 pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
-          <p>© {new Date().getFullYear()} Grand Horizon Hotel & Suites. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} AURELMONT HOUSE. All rights reserved.</p>
           <p className="flex items-center gap-1">
             Powered by MySQL 8 & Next.js Full-Stack Architecture
           </p>

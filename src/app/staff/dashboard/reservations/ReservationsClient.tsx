@@ -16,32 +16,6 @@ import {
   validateNationality,
   sanitizePhoneInput,
 } from "@/lib/validation";
-import {
-  CalendarCheck,
-  Clock,
-  CheckCircle,
-  XCircle,
-  Search,
-  LogIn,
-  LogOut,
-  User,
-  Phone,
-  Mail,
-  AlertCircle,
-  BedDouble,
-  Sparkles,
-  Wrench,
-  PlusCircle,
-  Calendar,
-  Globe,
-  Building,
-  Info,
-  Eye,
-  CheckCircle2,
-  CreditCard,
-  DollarSign,
-  Receipt,
-} from "lucide-react";
 
 interface ReservationRoomAssignment {
   reservation_room_id: number;
@@ -617,20 +591,20 @@ export default function ReservationsClient({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white flex items-center gap-3">
-            <CalendarCheck className="w-7 h-7 text-amber-500" />
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E1D1B] flex items-center gap-3">
+            
             Front Desk &amp; Reservation Management
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[#5C574F] mt-1">
             Real-time synchronization across all Online and Walk-in reservations, guest check-ins, and active occupied stays.
           </p>
         </div>
 
         <button
           onClick={() => setWalkInModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-sm transition cursor-pointer shadow-lg shadow-amber-500/20 shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] text-[#F7F4EE] font-semibold text-sm transition cursor-pointer  shrink-0"
         >
-          <PlusCircle className="w-4 h-4" />
+          
           New Walk-In Booking
         </button>
       </div>
@@ -638,17 +612,12 @@ export default function ReservationsClient({
       {/* Action Notification Alert */}
       {actionMessage && (
         <div
-          className={`p-4 rounded-xl border text-sm flex items-center gap-3 ${
+          className={`p-4 rounded-[4px] border text-sm flex items-center gap-3 ${
             actionMessage.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-              : "bg-red-500/10 border-red-500/30 text-red-400"
+              ? "bg-[#3F5E4D]/10 border-[#3F5E4D]/35 text-[#3F5E4D]"
+              : "bg-[#8C3B2B]/10 border-[#8C3B2B]/35 text-[#8C3B2B]"
           }`}
         >
-          {actionMessage.type === "success" ? (
-            <CheckCircle className="w-5 h-5 shrink-0" />
-          ) : (
-            <AlertCircle className="w-5 h-5 shrink-0" />
-          )}
           <span>{actionMessage.text}</span>
         </div>
       )}
@@ -660,20 +629,20 @@ export default function ReservationsClient({
             setActiveView("all");
             setStatusFilter("all");
           }}
-          className={`p-4 rounded-2xl border transition cursor-pointer ${
+          className={`p-4 rounded-[4px] border transition cursor-pointer ${
             activeView === "all"
-              ? "bg-amber-500/10 border-amber-500/40 text-amber-400"
-              : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+              ? "bg-[#9A7B4F]/10 border-[#9A7B4F]/40 text-[#9A7B4F]"
+              : "bg-[#EFEAE0] border-[#D6CEC0] text-[#1E1D1B] hover:border-[#D6CEC0]"
           }`}
         >
           <div className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-4 h-4" />
+            
             All Reservations
           </div>
-          <div className="text-3xl font-bold font-serif text-white mt-2">
+          <div className="text-3xl font-bold font-serif text-[#1E1D1B] mt-2">
             {reservations.length}
           </div>
-          <div className="text-xs text-slate-400 mt-1">
+          <div className="text-xs text-[#5C574F] mt-1">
             Online &amp; Walk-in bookings
           </div>
         </div>
@@ -683,20 +652,20 @@ export default function ReservationsClient({
             setActiveView("occupied");
             setStatusFilter("all");
           }}
-          className={`p-4 rounded-2xl border transition cursor-pointer ${
+          className={`p-4 rounded-[4px] border transition cursor-pointer ${
             activeView === "occupied"
-              ? "bg-sky-500/10 border-sky-500/40 text-sky-400"
-              : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+              ? "bg-[#14213D]/10 border-[#14213D]/30 text-[#14213D]"
+              : "bg-[#EFEAE0] border-[#D6CEC0] text-[#1E1D1B] hover:border-[#D6CEC0]"
           }`}
         >
           <div className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-            <LogOut className="w-4 h-4 text-sky-400" />
+            
             Occupied Rooms (Ready for Check-out)
           </div>
-          <div className="text-3xl font-bold font-serif text-white mt-2">
+          <div className="text-3xl font-bold font-serif text-[#1E1D1B] mt-2">
             {occupiedStays.length}
           </div>
-          <div className="text-xs text-sky-400 mt-1">
+          <div className="text-xs text-[#14213D] mt-1">
             Guests currently staying at hotel
           </div>
         </div>
@@ -706,17 +675,17 @@ export default function ReservationsClient({
             setActiveView("upcoming_online");
             setStatusFilter("all");
           }}
-          className={`p-4 rounded-2xl border transition cursor-pointer ${
+          className={`p-4 rounded-[4px] border transition cursor-pointer ${
             activeView === "upcoming_online"
               ? "bg-indigo-500/10 border-indigo-500/40 text-indigo-400"
-              : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+              : "bg-[#EFEAE0] border-[#D6CEC0] text-[#1E1D1B] hover:border-[#D6CEC0]"
           }`}
         >
           <div className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-            <Globe className="w-4 h-4 text-indigo-400" />
+            
             Upcoming Online Bookings
           </div>
-          <div className="text-3xl font-bold font-serif text-white mt-2">
+          <div className="text-3xl font-bold font-serif text-[#1E1D1B] mt-2">
             {upcomingOnlineBookings.length}
           </div>
           <div className="text-xs text-indigo-300 mt-1">
@@ -727,18 +696,18 @@ export default function ReservationsClient({
 
       {/* SECTION B: Dedicated Occupied Rooms & Check-out Quick Action Banner */}
       {occupiedStays.length > 0 && activeView !== "upcoming_online" && (
-        <div className="rounded-2xl bg-slate-900/90 border border-sky-500/30 p-5 shadow-xl">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <div className="rounded-[4px] bg-[#EFEAE0] border border-[#14213D]/30 p-5 ">
+          <div className="flex items-center justify-between border-b border-[#D6CEC0] pb-3 mb-4">
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <LogOut className="w-5 h-5 text-sky-400" />
+              <h2 className="text-base font-bold text-[#1E1D1B] flex items-center gap-2">
+                
                 Active Occupied Rooms &amp; Guest Check-Out
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#5C574F] mt-0.5">
                 Every room with an active checked-in stay is listed below. Perform checkout when guest departs to dispatch cleaning.
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#14213D]/10 text-[#14213D] border border-[#14213D]/30">
               {occupiedStays.length} In-House Stay{occupiedStays.length > 1 ? "s" : ""}
             </span>
           </div>
@@ -747,49 +716,49 @@ export default function ReservationsClient({
             {occupiedStays.map((stayRes) => (
               <div
                 key={stayRes.reservation_id}
-                className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition flex flex-col justify-between"
+                className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] hover:border-[#D6CEC0] transition flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-xs font-mono font-bold text-amber-400">
+                      <span className="text-xs font-mono font-bold text-[#9A7B4F]">
                         Room {stayRes.room_number}
                       </span>
-                      <span className="text-xs text-slate-400 block">{stayRes.room_type}</span>
+                      <span className="text-xs text-[#5C574F] block">{stayRes.room_type}</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#14213D]/10 text-[#14213D] border border-[#14213D]/30">
                       Occupied
                     </span>
                   </div>
 
                   <div className="mt-3">
-                    <div className="text-sm font-bold text-white flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-slate-400" />
+                    <div className="text-sm font-bold text-[#1E1D1B] flex items-center gap-1.5">
+                      
                       {stayRes.guest_name}
                     </div>
-                    <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-1">
-                      <Phone className="w-3 h-3 text-slate-500" />
+                    <div className="text-xs text-[#5C574F] flex items-center gap-1.5 mt-1">
+                      
                       {stayRes.guest_phone}
                     </div>
-                    <div className="text-xs text-slate-400 mt-2 bg-slate-900/60 p-2 rounded-lg border border-slate-850">
-                      <div className="text-[11px] text-slate-400">
-                        Check-in: <span className="text-white">{stayRes.check_in_date}</span>
+                    <div className="text-xs text-[#5C574F] mt-2 bg-[#EFEAE0] p-2 rounded-[4px] border border-slate-850">
+                      <div className="text-[11px] text-[#5C574F]">
+                        Check-in: <span className="text-[#1E1D1B]">{stayRes.check_in_date}</span>
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        Scheduled Out: <span className="text-amber-400">{stayRes.check_out_date}</span>
+                      <div className="text-[11px] text-[#5C574F] mt-0.5">
+                        Scheduled Out: <span className="text-[#9A7B4F]">{stayRes.check_out_date}</span>
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-slate-800 flex items-center justify-between">
+                      <div className="text-[11px] text-[#5C574F] mt-1.5 pt-1.5 border-t border-[#D6CEC0] flex items-center justify-between">
                         <span>Payment:</span>
                         {stayRes.payment_status === "PAID" ? (
-                          <span className="text-emerald-400 font-semibold flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" /> Paid
+                          <span className="text-[#3F5E4D] font-semibold flex items-center gap-1">
+                             Paid
                           </span>
                         ) : stayRes.payment_status === "PARTIALLY PAID" ? (
-                          <span className="text-amber-400 font-semibold">
+                          <span className="text-[#9A7B4F] font-semibold">
                             Partial (Bal: PKR {(stayRes.remaining_balance ?? 0).toLocaleString()})
                           </span>
                         ) : (
-                          <span className="text-red-400 font-semibold">
+                          <span className="text-[#8C3B2B] font-semibold">
                             Unpaid
                           </span>
                         )}
@@ -801,17 +770,17 @@ export default function ReservationsClient({
                 <div className="mt-4 pt-3 border-t border-slate-850 flex items-center gap-2">
                   <button
                     onClick={() => setSelectedResForDetail(stayRes)}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 hover:text-white transition cursor-pointer flex items-center justify-center gap-1"
+                    className="flex-1 py-1.5 px-3 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-xs font-medium text-[#1E1D1B] hover:text-[#1E1D1B] transition cursor-pointer flex items-center justify-center gap-1"
                   >
-                    <Eye className="w-3.5 h-3.5" />
+                    
                     Details
                   </button>
                   <button
                     onClick={() => handleOpenCheckoutModal(stayRes)}
                     disabled={isPending}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
+                    className="flex-1 py-1.5 px-3 rounded-[4px] bg-violet-600 hover:bg-violet-700 text-[#1E1D1B] font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 "
                   >
-                    <LogOut className="w-3.5 h-3.5" />
+                    
                     Check Out
                   </button>
                 </div>
@@ -824,50 +793,50 @@ export default function ReservationsClient({
       {/* Filter and Search Bar */}
       <div className="flex flex-col md:flex-row gap-3">
         <div className="relative flex-1">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-            <Search className="w-4 h-4" />
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#5C574F]">
+            
           </div>
           <input
             type="text"
             placeholder="Search by reference (RES-0001), guest name, phone, room number..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition"
+            className="w-full pl-10 pr-4 py-2.5 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] text-sm text-[#1E1D1B] placeholder:text-[#5C574F]/60 focus:outline-none focus:border-[#14213D] transition"
           />
         </div>
 
         {/* Source Filter */}
-        <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+        <div className="flex items-center gap-1 bg-[#EFEAE0] p-1 rounded-[4px] border border-[#D6CEC0]">
           <button
             onClick={() => setSourceFilter("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-[4px] text-xs font-semibold transition cursor-pointer ${
               sourceFilter === "all"
-                ? "bg-amber-500 text-slate-950 font-bold"
-                : "text-slate-400 hover:text-white"
+                ? "bg-[#14213D] text-[#F7F4EE] font-bold"
+                : "text-[#5C574F] hover:text-[#1E1D1B]"
             }`}
           >
             All Sources
           </button>
           <button
             onClick={() => setSourceFilter("online")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-[4px] text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
               sourceFilter === "online"
-                ? "bg-indigo-500 text-white font-bold"
-                : "text-slate-400 hover:text-white"
+                ? "bg-indigo-500 text-[#1E1D1B] font-bold"
+                : "text-[#5C574F] hover:text-[#1E1D1B]"
             }`}
           >
-            <Globe className="w-3 h-3" />
+            
             Online
           </button>
           <button
             onClick={() => setSourceFilter("walk_in")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-[4px] text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
               sourceFilter === "walk_in"
-                ? "bg-emerald-500 text-slate-950 font-bold"
-                : "text-slate-400 hover:text-white"
+                ? "bg-emerald-500 text-[#F7F4EE] font-bold"
+                : "text-[#5C574F] hover:text-[#1E1D1B]"
             }`}
           >
-            <Building className="w-3 h-3" />
+            
             Walk-in
           </button>
         </div>
@@ -878,10 +847,10 @@ export default function ReservationsClient({
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold capitalize whitespace-nowrap transition cursor-pointer ${
+              className={`px-3 py-2 rounded-[4px] text-xs font-semibold capitalize whitespace-nowrap transition cursor-pointer ${
                 statusFilter === st
-                  ? "bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20"
-                  : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
+                  ? "bg-[#14213D] text-[#F7F4EE] font-bold "
+                  : "bg-[#EFEAE0] text-[#5C574F] hover:text-[#1E1D1B] border border-[#D6CEC0]"
               }`}
             >
               {st.replace("_", " ")}
@@ -891,10 +860,10 @@ export default function ReservationsClient({
       </div>
 
       {/* Main Reservations Table */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-xl">
+      <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] overflow-hidden ">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+            <thead className="bg-[#F7F4EE] text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] border-b border-[#D6CEC0]">
               <tr>
                 <th className="py-3.5 px-4">Booking Ref</th>
                 <th className="py-3.5 px-4">Source</th>
@@ -906,10 +875,10 @@ export default function ReservationsClient({
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[#D6CEC0]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500 text-sm">
+                  <td colSpan={8} className="py-12 text-center text-[#5C574F] text-sm">
                     No reservations found matching the current criteria.
                   </td>
                 </tr>
@@ -927,11 +896,11 @@ export default function ReservationsClient({
                   return (
                     <tr
                       key={r.reservation_id}
-                      className="hover:bg-slate-850/40 transition group cursor-pointer"
+                      className="hover:bg-[#E6DFD1] transition group cursor-pointer"
                       onClick={() => setSelectedResForDetail(r)}
                     >
                       {/* Ref */}
-                      <td className="py-4 px-4 font-mono font-bold text-amber-400">
+                      <td className="py-4 px-4 font-mono font-bold text-[#9A7B4F]">
                         {r.booking_reference}
                       </td>
 
@@ -939,12 +908,12 @@ export default function ReservationsClient({
                       <td className="py-4 px-4">
                         {isOnline ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                            <Globe className="w-3 h-3" />
+                            
                             Online
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <Building className="w-3 h-3" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35">
+                            
                             Walk-in
                           </span>
                         )}
@@ -952,54 +921,54 @@ export default function ReservationsClient({
 
                       {/* Guest */}
                       <td className="py-4 px-4">
-                        <div className="font-semibold text-white">{r.guest_name}</div>
-                        <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
-                          <Phone className="w-3 h-3 text-slate-500" />
+                        <div className="font-semibold text-[#1E1D1B]">{r.guest_name}</div>
+                        <div className="text-xs text-[#5C574F] flex items-center gap-1.5 mt-0.5">
+                          
                           {r.guest_phone}
                         </div>
                       </td>
 
                       {/* Room */}
                       <td className="py-4 px-4">
-                        <div className="font-semibold text-white flex items-center gap-2">
+                        <div className="font-semibold text-[#1E1D1B] flex items-center gap-2">
                           Room {r.room_number}
                           <span
                             className={`text-[9px] uppercase px-1.5 py-0.5 rounded font-mono font-semibold ${
                               r.room_current_status === "available"
-                                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35"
                                 : r.room_current_status === "occupied"
-                                ? "bg-sky-500/10 text-sky-400 border border-sky-500/20"
+                                ? "bg-[#14213D]/10 text-[#14213D] border border-[#14213D]/30"
                                 : r.room_current_status === "cleaning"
-                                ? "bg-violet-500/10 text-violet-400 border border-violet-500/20"
-                                : "bg-red-500/10 text-red-400 border border-red-500/20"
+                                ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/30"
+                                : "bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35"
                             }`}
                           >
                             {r.room_current_status}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-400">{r.room_type}</div>
+                        <div className="text-xs text-[#5C574F]">{r.room_type}</div>
                       </td>
 
                       {/* Dates */}
                       <td className="py-4 px-4 text-xs">
-                        <div className="text-slate-300 font-medium">In: {r.check_in_date}</div>
-                        <div className="text-slate-500 mt-0.5">Out: {r.check_out_date}</div>
+                        <div className="text-[#1E1D1B] font-medium">In: {r.check_in_date}</div>
+                        <div className="text-[#5C574F] mt-0.5">Out: {r.check_out_date}</div>
                       </td>
 
                       {/* Total & Payment */}
                       <td className="py-4 px-4 font-mono text-xs">
-                        <div className="font-medium text-white">PKR {r.total_amount.toLocaleString()}</div>
+                        <div className="font-medium text-[#1E1D1B]">PKR {r.total_amount.toLocaleString()}</div>
                         <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                           {r.payment_status === "PAID" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-sans">
-                              <CheckCircle2 className="w-2.5 h-2.5" /> PAID
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35 font-sans">
+                               PAID
                             </span>
                           ) : r.payment_status === "PARTIALLY PAID" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 font-sans">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 font-sans">
                               PARTIAL (Bal: PKR {(r.remaining_balance ?? 0).toLocaleString()})
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/10 text-red-400 border border-red-500/20 font-sans">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35 font-sans">
                               YET TO PAY
                             </span>
                           )}
@@ -1011,21 +980,16 @@ export default function ReservationsClient({
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${
                             isPendingStatus
-                              ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                              ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
                               : isConfirmed
-                              ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                              ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35"
                               : isCheckedIn
-                              ? "bg-sky-500/10 text-sky-400 border border-sky-500/20"
+                              ? "bg-[#14213D]/10 text-[#14213D] border border-[#14213D]/30"
                               : isCheckedOut
-                              ? "bg-slate-800 text-slate-300 border border-slate-700"
-                              : "bg-red-500/10 text-red-400 border border-red-500/20"
+                              ? "bg-[#E6DFD1] text-[#1E1D1B] border border-[#D6CEC0]"
+                              : "bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35"
                           }`}
                         >
-                          {isPendingStatus && <Clock className="w-3 h-3" />}
-                          {isConfirmed && <CheckCircle className="w-3 h-3" />}
-                          {isCheckedIn && <LogIn className="w-3 h-3" />}
-                          {isCheckedOut && <LogOut className="w-3 h-3" />}
-                          {isCancelled && <XCircle className="w-3 h-3" />}
                           {r.status.replace("_", " ")}
                         </span>
                       </td>
@@ -1038,7 +1002,7 @@ export default function ReservationsClient({
                             <button
                               onClick={() => handleConfirm(r.reservation_id)}
                               disabled={isPending}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs transition cursor-pointer disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-[4px] bg-emerald-500 hover:bg-[#3F5E4D] text-[#F7F4EE] font-semibold text-xs transition cursor-pointer disabled:opacity-50"
                             >
                               Confirm
                             </button>
@@ -1054,9 +1018,9 @@ export default function ReservationsClient({
                                   ? `Cannot check in: Room ${r.room_number} is currently ${r.room_current_status}. It must be 'available' first.`
                                   : "Check in guest"
                               }
-                              className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-slate-950 font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                              className="px-3 py-1.5 rounded-[4px] bg-emerald-500 hover:bg-[#3F5E4D] disabled:bg-[#E6DFD1] disabled:text-[#5C574F] disabled:cursor-not-allowed text-[#F7F4EE] font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 "
                             >
-                              <LogIn className="w-3.5 h-3.5" />
+                              
                               Check In
                             </button>
                           )}
@@ -1066,9 +1030,9 @@ export default function ReservationsClient({
                             <button
                               onClick={() => handleOpenCheckoutModal(r)}
                               disabled={isPending}
-                              className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                              className="px-3 py-1.5 rounded-[4px] bg-violet-600 hover:bg-violet-700 text-[#1E1D1B] font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 "
                             >
-                              <LogOut className="w-3.5 h-3.5" />
+                              
                               Check Out
                             </button>
                           )}
@@ -1079,9 +1043,9 @@ export default function ReservationsClient({
                               onClick={() => handleOpenPaymentModal(r)}
                               disabled={isPending}
                               title="Collect payment from guest"
-                              className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-semibold text-xs transition cursor-pointer flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 font-semibold text-xs transition cursor-pointer flex items-center gap-1"
                             >
-                              <CreditCard className="w-3.5 h-3.5" />
+                              
                               <span className="hidden sm:inline">Collect</span>
                             </button>
                           )}
@@ -1091,7 +1055,7 @@ export default function ReservationsClient({
                             <button
                               onClick={() => handleOpenCancelModal(r.reservation_id)}
                               disabled={isPending}
-                              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 border border-slate-700 hover:border-red-500/30 font-medium text-xs transition cursor-pointer disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-[4px] bg-[#E6DFD1] hover:bg-[#8C3B2B]/10 text-[#F7F4EE] hover:text-[#8C3B2B] border border-[#D6CEC0] hover:border-[#8C3B2B]/35 font-medium text-xs transition cursor-pointer disabled:opacity-50"
                             >
                               Cancel
                             </button>
@@ -1100,10 +1064,10 @@ export default function ReservationsClient({
                           {/* Inspect Details */}
                           <button
                             onClick={() => setSelectedResForDetail(r)}
-                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
+                            className="p-1.5 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#5C574F] hover:text-[#1E1D1B] transition cursor-pointer"
                             title="View full booking details"
                           >
-                            <Eye className="w-4 h-4" />
+                            
                           </button>
                         </div>
                       </td>
@@ -1118,31 +1082,31 @@ export default function ReservationsClient({
 
       {/* Reservation Details Modal */}
       {selectedResForDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
-            <div className="flex items-start justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-2xl rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6  overflow-y-auto max-h-[90vh]">
+            <div className="flex items-start justify-between border-b border-[#D6CEC0] pb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold text-white font-serif">
+                  <h3 className="text-xl font-bold text-[#1E1D1B] font-serif">
                     {selectedResForDetail.booking_reference}
                   </h3>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                       selectedResForDetail.source === "walk_in"
-                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                        ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35"
                         : "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
                     }`}
                   >
                     {selectedResForDetail.source === "walk_in" ? "Walk-in Booking" : "Online Booking"}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-[#5C574F] mt-1">
                   Booked on {new Date(selectedResForDetail.created_at).toLocaleString()} by {selectedResForDetail.created_by_staff}
                 </p>
               </div>
               <button
                 onClick={() => setSelectedResForDetail(null)}
-                className="text-slate-400 hover:text-white text-base p-1"
+                className="text-[#5C574F] hover:text-[#1E1D1B] text-base p-1"
               >
                 ✕
               </button>
@@ -1150,27 +1114,27 @@ export default function ReservationsClient({
 
             <div className="mt-5 space-y-4 text-sm">
               {/* Guest Information */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-amber-500" />
+              <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2.5 flex items-center gap-1.5">
+                  
                   Guest Details
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400">Full Name:</span>{" "}
-                    <span className="font-semibold text-white">{selectedResForDetail.guest_name}</span>
+                    <span className="text-[#5C574F]">Full Name:</span>{" "}
+                    <span className="font-semibold text-[#1E1D1B]">{selectedResForDetail.guest_name}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400">Phone:</span>{" "}
-                    <span className="font-mono text-white">{selectedResForDetail.guest_phone}</span>
+                    <span className="text-[#5C574F]">Phone:</span>{" "}
+                    <span className="font-mono text-[#1E1D1B]">{selectedResForDetail.guest_phone}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400">Email:</span>{" "}
-                    <span className="text-white">{selectedResForDetail.guest_email || "Not provided"}</span>
+                    <span className="text-[#5C574F]">Email:</span>{" "}
+                    <span className="text-[#1E1D1B]">{selectedResForDetail.guest_email || "Not provided"}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400">Guests:</span>{" "}
-                    <span className="text-white">
+                    <span className="text-[#5C574F]">Guests:</span>{" "}
+                    <span className="text-[#1E1D1B]">
                       {selectedResForDetail.adults} Adults
                       {selectedResForDetail.children > 0 ? `, ${selectedResForDetail.children} Children` : ""}
                     </span>
@@ -1179,42 +1143,42 @@ export default function ReservationsClient({
               </div>
 
               {/* Room & Stay Details */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                  <BedDouble className="w-3.5 h-3.5 text-amber-500" />
+              <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2.5 flex items-center gap-1.5">
+                  
                   Assigned Room &amp; Stay Duration
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400">Room:</span>{" "}
-                    <span className="font-bold text-amber-400">
+                    <span className="text-[#5C574F]">Room:</span>{" "}
+                    <span className="font-bold text-[#9A7B4F]">
                       Room {selectedResForDetail.room_number} ({selectedResForDetail.room_type})
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400">Room Status:</span>{" "}
-                    <span className="font-semibold uppercase text-emerald-400">
+                    <span className="text-[#5C574F]">Room Status:</span>{" "}
+                    <span className="font-semibold uppercase text-[#3F5E4D]">
                       {selectedResForDetail.room_current_status}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400">Check-In Date:</span>{" "}
-                    <span className="text-white font-medium">{selectedResForDetail.check_in_date}</span>
+                    <span className="text-[#5C574F]">Check-In Date:</span>{" "}
+                    <span className="text-[#1E1D1B] font-medium">{selectedResForDetail.check_in_date}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400">Check-Out Date:</span>{" "}
-                    <span className="text-white font-medium">{selectedResForDetail.check_out_date}</span>
+                    <span className="text-[#5C574F]">Check-Out Date:</span>{" "}
+                    <span className="text-[#1E1D1B] font-medium">{selectedResForDetail.check_out_date}</span>
                   </div>
                 </div>
               </div>
 
               {/* Assigned Rooms & Independent Room Lifecycle Status */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+              <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#5C574F]">
                     Assigned Room Lifecycle &amp; Individual Status
                   </h4>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-[#5C574F]">
                     {selectedResForDetail.assigned_rooms?.length || 1} room(s) assigned
                   </span>
                 </div>
@@ -1251,29 +1215,29 @@ export default function ReservationsClient({
                     return (
                       <div
                         key={ar.reservation_room_id || idx}
-                        className="p-3 rounded-lg bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-serif font-bold text-white text-sm">
+                            <span className="font-serif font-bold text-[#1E1D1B] text-sm">
                               Room {ar.room_number}
                             </span>
-                            <span className="text-xs text-slate-400">({ar.room_type})</span>
+                            <span className="text-xs text-[#5C574F]">({ar.room_type})</span>
                             <span
                               className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
                                 isCheckedIn
-                                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                  ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35"
                                   : isCompleted
-                                  ? "bg-slate-800 text-slate-400 border border-slate-700"
+                                  ? "bg-[#E6DFD1] text-[#5C574F] border border-[#D6CEC0]"
                                   : isCancelled
-                                  ? "bg-red-500/10 text-red-400 border border-red-500/20"
-                                  : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                                  ? "bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35"
+                                  : "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
                               }`}
                             >
                               {ar.assignment_status}
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-400">
+                          <div className="text-[11px] text-[#5C574F]">
                             {isCheckedIn && ar.actual_check_in && (
                               <span>
                                 Checked in:{" "}
@@ -1295,7 +1259,7 @@ export default function ReservationsClient({
                             {isReserved && (
                               <span>
                                 Physical room status:{" "}
-                                <strong className="text-slate-300 capitalize">
+                                <strong className="text-[#1E1D1B] capitalize">
                                   {ar.room_status}
                                 </strong>
                               </span>
@@ -1314,9 +1278,9 @@ export default function ReservationsClient({
                                 )
                               }
                               disabled={isPending || ar.room_status !== "available"}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-slate-950 text-xs font-bold transition cursor-pointer flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-[4px] bg-emerald-500 hover:bg-[#3F5E4D] disabled:bg-[#E6DFD1] disabled:text-[#5C574F] disabled:cursor-not-allowed text-[#F7F4EE] text-xs font-bold transition cursor-pointer flex items-center gap-1"
                             >
-                              <LogIn className="w-3.5 h-3.5" />
+                              
                               Check In Room {ar.room_number}
                             </button>
                           )}
@@ -1328,9 +1292,9 @@ export default function ReservationsClient({
                                 handleOpenCheckoutModal(resToCheckout, ar.room_id, ar.room_number);
                               }}
                               disabled={isPending}
-                              className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-[4px] bg-violet-600 hover:bg-violet-700 text-[#1E1D1B] text-xs font-bold transition cursor-pointer flex items-center gap-1"
                             >
-                              <LogOut className="w-3.5 h-3.5" />
+                              
                               Check Out Room {ar.room_number}
                             </button>
                           )}
@@ -1342,59 +1306,59 @@ export default function ReservationsClient({
               </div>
 
               {/* Financials & Requests */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]">
                 <div className="flex items-center justify-between mb-2.5">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#5C574F]">
                     Financial Summary &amp; Special Requests
                   </h4>
                   {selectedResForDetail.payment_status !== "PAID" && selectedResForDetail.status !== "cancelled" && (
                     <button
                       onClick={() => handleOpenPaymentModal(selectedResForDetail)}
-                      className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                     >
-                      <CreditCard className="w-3.5 h-3.5" />
+                      
                       Collect Payment
                     </button>
                   )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Total Billed:</span>{" "}
-                    <span className="font-mono font-bold text-white text-sm">
+                    <span className="text-[#5C574F] block">Total Billed:</span>{" "}
+                    <span className="font-mono font-bold text-[#1E1D1B] text-sm">
                       PKR {selectedResForDetail.total_amount.toLocaleString()}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Amount Paid:</span>{" "}
-                    <span className="font-mono font-bold text-emerald-400 text-sm">
+                    <span className="text-[#5C574F] block">Amount Paid:</span>{" "}
+                    <span className="font-mono font-bold text-[#3F5E4D] text-sm">
                       PKR {(selectedResForDetail.total_paid ?? 0).toLocaleString()}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Remaining Due:</span>{" "}
-                    <span className={`font-mono font-bold text-sm ${(selectedResForDetail.remaining_balance ?? 0) > 0 ? "text-amber-400" : "text-emerald-400"}`}>
+                    <span className="text-[#5C574F] block">Remaining Due:</span>{" "}
+                    <span className={`font-mono font-bold text-sm ${(selectedResForDetail.remaining_balance ?? 0) > 0 ? "text-[#9A7B4F]" : "text-[#3F5E4D]"}`}>
                       PKR {(selectedResForDetail.remaining_balance ?? 0).toLocaleString()}
                     </span>
                   </div>
                   {(selectedResForDetail.credit_balance ?? 0) > 0 && (
-                    <div className="col-span-full flex items-center justify-between p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-semibold">
+                    <div className="col-span-full flex items-center justify-between p-2 rounded-[4px] bg-[#3F5E4D]/10 border border-[#3F5E4D]/35 text-xs text-[#3F5E4D] font-semibold">
                       <span>Guest Credit Balance:</span>
                       <span className="font-mono">PKR {selectedResForDetail.credit_balance!.toLocaleString()} (Excess Guest Credit / Unapplied Balance)</span>
                     </div>
                   )}
                   {selectedResForDetail.source === "online" && (
-                    <div className="col-span-full p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300">
+                    <div className="col-span-full p-2 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 text-[11px] text-[#9A7B4F]">
                       <strong>Payment Note (Academic Demo):</strong> Online booking payment was recorded in simulation mode. No real card funds were collected or settled.
                     </div>
                   )}
                   <div className="col-span-full">
-                    <span className="text-slate-400">Special Requests:</span>{" "}
-                    <span className="text-slate-300 italic">
+                    <span className="text-[#5C574F]">Special Requests:</span>{" "}
+                    <span className="text-[#1E1D1B] italic">
                       {selectedResForDetail.special_requests || "None specified"}
                     </span>
                   </div>
                   {selectedResForDetail.cancel_reason && (
-                    <div className="col-span-full text-red-400">
+                    <div className="col-span-full text-[#8C3B2B]">
                       <span className="font-semibold">Cancellation Reason:</span> {selectedResForDetail.cancel_reason}
                     </div>
                   )}
@@ -1403,10 +1367,10 @@ export default function ReservationsClient({
             </div>
 
             {/* Modal Actions */}
-            <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between">
+            <div className="mt-6 pt-4 border-t border-[#D6CEC0] flex items-center justify-between">
               <button
                 onClick={() => setSelectedResForDetail(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
               >
                 Close
               </button>
@@ -1416,7 +1380,7 @@ export default function ReservationsClient({
                   <button
                     onClick={() => handleConfirm(selectedResForDetail.reservation_id)}
                     disabled={isPending}
-                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold transition cursor-pointer"
+                    className="px-4 py-2 rounded-[4px] bg-emerald-500 hover:bg-[#3F5E4D] text-[#F7F4EE] text-xs font-bold transition cursor-pointer"
                   >
                     Confirm Reservation
                   </button>
@@ -1428,9 +1392,9 @@ export default function ReservationsClient({
                       handleCheckIn(selectedResForDetail.reservation_id, selectedResForDetail.room_number)
                     }
                     disabled={isPending || selectedResForDetail.room_current_status !== "available"}
-                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-slate-950 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-[4px] bg-emerald-500 hover:bg-[#3F5E4D] disabled:bg-[#E6DFD1] disabled:text-[#5C574F] disabled:cursor-not-allowed text-[#F7F4EE] text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
                   >
-                    <LogIn className="w-3.5 h-3.5" />
+                    
                     Check In Guest
                   </button>
                 )}
@@ -1443,9 +1407,9 @@ export default function ReservationsClient({
                       handleOpenCheckoutModal(resToCheckout);
                     }}
                     disabled={isPending}
-                    className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-[4px] bg-violet-600 hover:bg-violet-700 text-[#1E1D1B] text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
+                    
                     Check Out Guest
                   </button>
                 )}
@@ -1457,98 +1421,98 @@ export default function ReservationsClient({
 
       {/* Check-Out Confirmation Modal */}
       {checkoutModalOpen && checkoutReservation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
-              <LogOut className="w-5 h-5 text-violet-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-md rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+              
               Complete Guest Check-Out
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#5C574F] mt-1">
               Verify checkout details for Room {checkoutReservation.room_number}. Completing checkout will set the room to &apos;Cleaning Required&apos; and notify Housekeeping.
             </p>
 
-            <div className="mt-4 p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs">
+            <div className="mt-4 p-4 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] space-y-2.5 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-400">Guest:</span>
-                <span className="font-bold text-white">{checkoutReservation.guest_name}</span>
+                <span className="text-[#5C574F]">Guest:</span>
+                <span className="font-bold text-[#1E1D1B]">{checkoutReservation.guest_name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Assigned Room:</span>
-                <span className="font-mono font-bold text-amber-400">Room {checkoutReservation.room_number}</span>
+                <span className="text-[#5C574F]">Assigned Room:</span>
+                <span className="font-mono font-bold text-[#9A7B4F]">Room {checkoutReservation.room_number}</span>
               </div>
               <div className="flex justify-between border-t border-slate-850 pt-2">
-                <span className="text-slate-400">Total Billed:</span>
-                <span className="font-mono text-white">PKR {checkoutReservation.total_amount.toLocaleString()}</span>
+                <span className="text-[#5C574F]">Total Billed:</span>
+                <span className="font-mono text-[#1E1D1B]">PKR {checkoutReservation.total_amount.toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Amount Paid:</span>
-                <span className="font-mono text-emerald-400">
+                <span className="text-[#5C574F]">Amount Paid:</span>
+                <span className="font-mono text-[#3F5E4D]">
                   PKR {(checkoutReservation.total_paid ?? 0).toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-400">Payment Status:</span>
+                <span className="text-[#5C574F]">Payment Status:</span>
                 {checkoutReservation.payment_status === "PAID" ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-sans">
-                    <CheckCircle2 className="w-2.5 h-2.5" /> PAID
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35 font-sans">
+                     PAID
                   </span>
                 ) : checkoutReservation.payment_status === "PARTIALLY PAID" ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 font-sans">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 font-sans">
                     PARTIALLY PAID
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/10 text-red-400 border border-red-500/20 font-sans">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35 font-sans">
                     YET TO PAY
                   </span>
                 )}
               </div>
               <div className="flex justify-between font-semibold">
-                <span className="text-slate-300">Remaining Due:</span>
-                <span className={`font-mono ${(checkoutReservation.remaining_balance ?? 0) > 0 ? "text-amber-400" : "text-emerald-400"}`}>
+                <span className="text-[#1E1D1B]">Remaining Due:</span>
+                <span className={`font-mono ${(checkoutReservation.remaining_balance ?? 0) > 0 ? "text-[#9A7B4F]" : "text-[#3F5E4D]"}`}>
                   PKR {(checkoutReservation.remaining_balance ?? 0).toLocaleString()}
                 </span>
               </div>
               {(checkoutReservation.credit_balance ?? 0) > 0 && (
-                <div className="flex justify-between text-emerald-400 font-semibold bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20">
+                <div className="flex justify-between text-[#3F5E4D] font-semibold bg-[#3F5E4D]/10 p-2 rounded-[4px] border border-[#3F5E4D]/35">
                   <span>Guest Credit Balance:</span>
                   <span className="font-mono">PKR {checkoutReservation.credit_balance!.toLocaleString()} (Excess Guest Credit / Unapplied Balance)</span>
                 </div>
               )}
               <div className="flex justify-between border-t border-slate-850 pt-2">
-                <span className="text-slate-400">Next Step:</span>
-                <span className="text-violet-400 font-semibold">Housekeeping Turnover Dispatched</span>
+                <span className="text-[#5C574F]">Next Step:</span>
+                <span className="text-[#9A7B4F] font-semibold">Housekeeping Turnover Dispatched</span>
               </div>
             </div>
 
             {/* Settle Balance Section */}
             {(checkoutReservation.remaining_balance ?? 0) > 0 ? (
-              <div className="mt-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-2.5 text-xs">
-                <div className="flex items-center justify-between text-amber-400 font-bold">
+              <div className="mt-4 p-3.5 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between text-[#9A7B4F] font-bold">
                   <span className="flex items-center gap-1.5">
-                    <Receipt className="w-4 h-4" />
+                    
                     Unpaid Balance at Checkout
                   </span>
                   <span className="font-mono">
                     PKR {(checkoutReservation.remaining_balance ?? checkoutReservation.total_amount).toLocaleString()}
                   </span>
                 </div>
-                <label className="flex items-center gap-2 cursor-pointer text-slate-200">
+                <label className="flex items-center gap-2 cursor-pointer text-[#1E1D1B]">
                   <input
                     type="checkbox"
                     checked={checkoutSettlePayment}
                     onChange={(e) => setCheckoutSettlePayment(e.target.checked)}
-                    className="rounded border-slate-750 bg-slate-900 text-amber-500 focus:ring-0"
+                    className="rounded border-slate-750 bg-[#EFEAE0] text-[#9A7B4F] focus:ring-0"
                   />
                   <span>Collect outstanding payment at Front Desk now</span>
                 </label>
                 {checkoutSettlePayment && (
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <div>
-                      <label className="text-[11px] text-slate-400 block mb-1">Payment Method</label>
+                      <label className="text-[11px] text-[#5C574F] block mb-1">Payment Method</label>
                       <select
                         value={checkoutPaymentMethod}
                         onChange={(e) => setCheckoutPaymentMethod(e.target.value as any)}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                        className="w-full px-2.5 py-1.5 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] text-xs text-[#1E1D1B]"
                       >
                         <option value="cash">Cash (Front Desk)</option>
                         <option value="card">Credit/Debit Card (Front Desk POS Demo)</option>
@@ -1556,22 +1520,22 @@ export default function ReservationsClient({
                       </select>
                     </div>
                     <div>
-                      <label className="text-[11px] text-slate-400 block mb-1">Amount to Collect (PKR)</label>
+                      <label className="text-[11px] text-[#5C574F] block mb-1">Amount to Collect (PKR)</label>
                       <input
                         type="number"
                         min="1"
                         max={checkoutReservation.total_amount}
                         value={checkoutPaymentAmount}
                         onChange={(e) => setCheckoutPaymentAmount(Number(e.target.value))}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                        className="w-full px-2.5 py-1.5 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] text-xs text-[#1E1D1B] font-mono"
                       />
                     </div>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="mt-4 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <div className="mt-4 p-2.5 rounded-[4px] bg-[#3F5E4D]/10 border border-[#3F5E4D]/35 text-xs text-[#3F5E4D] flex items-center gap-2">
+                
                 <span>Bill is fully settled. No outstanding balance to collect.</span>
               </div>
             )}
@@ -1582,16 +1546,16 @@ export default function ReservationsClient({
                   setCheckoutModalOpen(false);
                   setCheckoutReservation(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
               >
                 Go Back
               </button>
               <button
                 onClick={handleConfirmCheckOut}
                 disabled={isPending}
-                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-4 py-2 rounded-[4px] bg-violet-600 hover:bg-violet-700 text-[#1E1D1B] text-xs font-semibold transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                
                 {isPending ? "Processing..." : "Confirm & Complete Check-Out"}
               </button>
             </div>
@@ -1601,43 +1565,43 @@ export default function ReservationsClient({
 
       {/* Dedicated Payment Collection Modal */}
       {paymentModalOpen && paymentTargetRes && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-amber-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-md rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+              
               Collect Guest Payment
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#5C574F] mt-1">
               Record a payment received for booking{" "}
-              <span className="text-white font-mono font-bold">
+              <span className="text-[#1E1D1B] font-mono font-bold">
                 RES-{String(paymentTargetRes.reservation_id).padStart(4, "0")}
               </span>{" "}
               ({paymentTargetRes.guest_name}).
             </p>
 
-            <div className="mt-4 p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
+            <div className="mt-4 p-4 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-400">Room:</span>
-                <span className="font-mono font-bold text-amber-400">Room {paymentTargetRes.room_number}</span>
+                <span className="text-[#5C574F]">Room:</span>
+                <span className="font-mono font-bold text-[#9A7B4F]">Room {paymentTargetRes.room_number}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Total Billed:</span>
-                <span className="font-mono text-white">PKR {paymentTargetRes.total_amount.toLocaleString()}</span>
+                <span className="text-[#5C574F]">Total Billed:</span>
+                <span className="font-mono text-[#1E1D1B]">PKR {paymentTargetRes.total_amount.toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Paid to Date:</span>
-                <span className="font-mono text-emerald-400">
+                <span className="text-[#5C574F]">Paid to Date:</span>
+                <span className="font-mono text-[#3F5E4D]">
                   PKR {(paymentTargetRes.total_paid ?? 0).toLocaleString()}
                 </span>
               </div>
               <div className="flex justify-between font-semibold border-t border-slate-850 pt-2">
-                <span className="text-slate-300">Remaining Balance:</span>
-                <span className={`font-mono font-bold ${(paymentTargetRes.remaining_balance ?? 0) > 0 ? "text-amber-400" : "text-emerald-400"}`}>
+                <span className="text-[#1E1D1B]">Remaining Balance:</span>
+                <span className={`font-mono font-bold ${(paymentTargetRes.remaining_balance ?? 0) > 0 ? "text-[#9A7B4F]" : "text-[#3F5E4D]"}`}>
                   PKR {(paymentTargetRes.remaining_balance ?? 0).toLocaleString()}
                 </span>
               </div>
               {(paymentTargetRes.credit_balance ?? 0) > 0 && (
-                <div className="flex justify-between text-emerald-400 font-semibold bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20 text-xs">
+                <div className="flex justify-between text-[#3F5E4D] font-semibold bg-[#3F5E4D]/10 p-2 rounded-[4px] border border-[#3F5E4D]/35 text-xs">
                   <span>Credit Balance:</span>
                   <span className="font-mono">PKR {paymentTargetRes.credit_balance!.toLocaleString()}</span>
                 </div>
@@ -1646,11 +1610,11 @@ export default function ReservationsClient({
 
             <div className="mt-4 space-y-3">
               <div>
-                <label className="text-xs text-slate-300 block mb-1">Payment Method</label>
+                <label className="text-xs text-[#1E1D1B] block mb-1">Payment Method</label>
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
+                  className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-xs text-[#1E1D1B]"
                 >
                   <option value="cash">Cash (Front Desk)</option>
                   <option value="card">Credit/Debit Card (Front Desk POS Demo)</option>
@@ -1659,9 +1623,9 @@ export default function ReservationsClient({
               </div>
 
               <div>
-                <label className="text-xs text-slate-300 block mb-1">Amount to Record (PKR)</label>
+                <label className="text-xs text-[#1E1D1B] block mb-1">Amount to Record (PKR)</label>
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-xs text-slate-500 font-mono">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-xs text-[#5C574F] font-mono">
                     PKR
                   </span>
                   <input
@@ -1670,7 +1634,7 @@ export default function ReservationsClient({
                     max={paymentTargetRes.total_amount}
                     value={paymentAmount}
                     onChange={(e) => setPaymentAmount(Number(e.target.value))}
-                    className="w-full pl-12 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono"
+                    className="w-full pl-12 pr-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-xs text-[#1E1D1B] font-mono"
                   />
                 </div>
               </div>
@@ -1682,16 +1646,16 @@ export default function ReservationsClient({
                   setPaymentModalOpen(false);
                   setPaymentTargetRes(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmPayment}
                 disabled={isPending || paymentAmount <= 0}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-4 py-2 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] text-[#F7F4EE] text-xs font-bold transition cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
-                <CreditCard className="w-3.5 h-3.5" />
+                
                 {isPending ? "Recording..." : `Collect PKR ${paymentAmount.toLocaleString()}`}
               </button>
             </div>
@@ -1701,38 +1665,38 @@ export default function ReservationsClient({
 
       {/* Cancellation Modal */}
       {cancelModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white font-serif">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 ">
+          <div className="w-full max-w-md rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif">
               Cancel Reservation
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#5C574F] mt-1">
               Please provide a reason for cancelling this reservation. The assigned room will immediately be returned to available inventory.
             </p>
 
             <div className="mt-4">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2">
                 Cancellation Reason
               </label>
               <textarea
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
                 rows={3}
-                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500 transition"
+                className="w-full p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D] transition"
               />
             </div>
 
             <div className="mt-6 flex items-center justify-end gap-3">
               <button
                 onClick={() => setCancelModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
               >
                 Go Back
               </button>
               <button
                 onClick={handleConfirmCancel}
                 disabled={isPending}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-[4px] bg-[#8C3B2B] hover:bg-red-700 text-[#F7F4EE] text-xs font-semibold transition cursor-pointer disabled:opacity-50"
               >
                 {isPending ? "Cancelling..." : "Confirm Cancellation"}
               </button>
@@ -1743,21 +1707,21 @@ export default function ReservationsClient({
 
       {/* Walk-in Reservation Modal */}
       {walkInModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-xl rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-xl rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <div className="flex items-start justify-between border-b border-[#D6CEC0] pb-3">
               <div>
-                <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
-                  <PlusCircle className="w-5 h-5 text-amber-500" />
+                <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+                  
                   New Walk-In Reservation
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-[#5C574F] mt-0.5">
                   Direct front-desk reservation. Only rooms currently verified as Available can be assigned.
                 </p>
               </div>
               <button
                 onClick={() => setWalkInModalOpen(false)}
-                className="text-slate-500 hover:text-white text-sm"
+                className="text-[#5C574F] hover:text-[#1E1D1B] text-sm"
               >
                 ✕
               </button>
@@ -1766,8 +1730,8 @@ export default function ReservationsClient({
             <form onSubmit={handleCreateWalkIn} className="mt-4 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    First Name <span className="text-amber-400">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    First Name <span className="text-[#9A7B4F]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1780,12 +1744,12 @@ export default function ReservationsClient({
                       setWalkInFirstName((prev) => (prev + text).slice(0, 50));
                     }}
                     placeholder="Guest First Name"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Last Name <span className="text-amber-400">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    Last Name <span className="text-[#9A7B4F]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1798,15 +1762,15 @@ export default function ReservationsClient({
                       setWalkInLastName((prev) => (prev + text).slice(0, 50));
                     }}
                     placeholder="Guest Last Name"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Phone Number <span className="text-amber-400">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    Phone Number <span className="text-[#9A7B4F]">*</span>
                   </label>
                   <input
                     type="tel"
@@ -1820,11 +1784,11 @@ export default function ReservationsClient({
                       setWalkInPhone(text);
                     }}
                     placeholder="03001234567 or +923001234567"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500 font-mono"
+                    className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Nationality
                   </label>
                   <input
@@ -1837,13 +1801,13 @@ export default function ReservationsClient({
                       setWalkInNationality((prev) => (prev + text).slice(0, 50));
                     }}
                     placeholder="e.g. Pakistani"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                   Email Address
                 </label>
                 <input
@@ -1851,20 +1815,20 @@ export default function ReservationsClient({
                   value={walkInEmail}
                   onChange={(e) => setWalkInEmail(e.target.value)}
                   placeholder="guest@example.com (optional)"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                 />
               </div>
 
               {/* Room Selection */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                  Assign Available Room <span className="text-amber-400">*</span>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  Assign Available Room <span className="text-[#9A7B4F]">*</span>
                 </label>
                 <select
                   value={walkInRoomId || ""}
                   onChange={(e) => setWalkInRoomId(parseInt(e.target.value, 10))}
                   required
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                 >
                   <option value="">Select an available room...</option>
                   {availableRooms.map((rm) => (
@@ -1874,7 +1838,7 @@ export default function ReservationsClient({
                   ))}
                 </select>
                 {availableRooms.length === 0 && (
-                  <p className="text-xs text-red-400 mt-1">
+                  <p className="text-xs text-[#8C3B2B] mt-1">
                     No rooms are currently available. Check out departing guests or complete cleaning in Housekeeping.
                   </p>
                 )}
@@ -1883,27 +1847,27 @@ export default function ReservationsClient({
               {/* Dates */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Check-in Date <span className="text-amber-400">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    Check-in Date <span className="text-[#9A7B4F]">*</span>
                   </label>
                   <input
                     type="date"
                     required
                     value={walkInCheckIn}
                     onChange={(e) => setWalkInCheckIn(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Check-out Date <span className="text-amber-400">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    Check-out Date <span className="text-[#9A7B4F]">*</span>
                   </label>
                   <input
                     type="date"
                     required
                     value={walkInCheckOut}
                     onChange={(e) => setWalkInCheckOut(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
                 </div>
               </div>
@@ -1911,7 +1875,7 @@ export default function ReservationsClient({
               {/* Occupants */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Adults
                   </label>
                   <input
@@ -1920,11 +1884,11 @@ export default function ReservationsClient({
                     max="6"
                     value={walkInAdults}
                     onChange={(e) => setWalkInAdults(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Children
                   </label>
                   <input
@@ -1933,14 +1897,14 @@ export default function ReservationsClient({
                     max="4"
                     value={walkInChildren}
                     onChange={(e) => setWalkInChildren(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+                    className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B]"
                   />
                 </div>
               </div>
 
               {/* Special Requests */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                   Special Requests / Guest Notes
                 </label>
                 <input
@@ -1948,48 +1912,48 @@ export default function ReservationsClient({
                   value={walkInSpecialRequests}
                   onChange={(e) => setWalkInSpecialRequests(e.target.value)}
                   placeholder="Extra pillow, quiet room, late check-in..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                 />
               </div>
 
               {/* Direct Check-in & Payment Options */}
-              <div className="space-y-3 pt-2 border-t border-slate-800">
-                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+              <div className="space-y-3 pt-2 border-t border-[#D6CEC0]">
+                <div className="p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] space-y-1">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={walkInDirectCheckIn}
                       onChange={(e) => setWalkInDirectCheckIn(e.target.checked)}
-                      className="w-4 h-4 rounded text-amber-500 focus:ring-0 bg-slate-900 border-slate-700"
+                      className="w-4 h-4 rounded text-[#9A7B4F] focus:ring-0 bg-[#EFEAE0] border-[#D6CEC0]"
                     />
-                    <span className="text-xs font-semibold text-white">
+                    <span className="text-xs font-semibold text-[#1E1D1B]">
                       Direct Check-In Now (Guest is present at Front Desk)
                     </span>
                   </label>
-                  <p className="text-[11px] text-slate-400 pl-6">
+                  <p className="text-[11px] text-[#5C574F] pl-6">
                     Immediately transitions room status from Available to Occupied and logs active stay.
                   </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                <div className="p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] space-y-2">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={walkInRecordPayment}
                       onChange={(e) => setWalkInRecordPayment(e.target.checked)}
-                      className="w-4 h-4 rounded text-amber-500 focus:ring-0 bg-slate-900 border-slate-700"
+                      className="w-4 h-4 rounded text-[#9A7B4F] focus:ring-0 bg-[#EFEAE0] border-[#D6CEC0]"
                     />
-                    <span className="text-xs font-semibold text-white">
+                    <span className="text-xs font-semibold text-[#1E1D1B]">
                       Record Payment Received at Front Desk (Demo / Internal)
                     </span>
                   </label>
                   {walkInRecordPayment && (
                     <div className="pl-6 pt-1 flex items-center gap-2">
-                      <span className="text-xs text-slate-400">Payment Method:</span>
+                      <span className="text-xs text-[#5C574F]">Payment Method:</span>
                       <select
                         value={walkInPaymentMethod}
                         onChange={(e) => setWalkInPaymentMethod(e.target.value)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                        className="px-2.5 py-1 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] text-xs text-[#1E1D1B]"
                       >
                         <option value="cash">Cash (Front Desk)</option>
                         <option value="card">Card (Front Desk POS Demo)</option>
@@ -2000,18 +1964,18 @@ export default function ReservationsClient({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#D6CEC0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setWalkInModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                  className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isPending || !walkInRoomId}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 font-bold text-xs transition cursor-pointer"
+                  className="px-4 py-2 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] disabled:opacity-50 text-[#F7F4EE] font-bold text-xs transition cursor-pointer"
                 >
                   {isPending ? "Creating..." : walkInDirectCheckIn ? "Check In Guest Now" : "Confirm Walk-In"}
                 </button>

@@ -10,21 +10,6 @@ import {
   completeSeriousEscalationRepair,
   markNotificationRead,
 } from "@/app/actions/staff";
-import {
-  Wrench,
-  CheckCircle2,
-  Clock,
-  User,
-  Play,
-  Bell,
-  History,
-  AlertCircle,
-  ShieldAlert,
-  Send,
-  Building,
-  Check,
-  Sparkles,
-} from "lucide-react";
 import type { SeriousIssueItem } from "@/lib/events";
 
 interface MaintTaskItem {
@@ -281,11 +266,11 @@ export default function MaintenanceClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white flex items-center gap-3">
-            <Wrench className="w-7 h-7 text-amber-500" />
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E1D1B] flex items-center gap-3">
+            
             Maintenance Operations
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[#5C574F] mt-1">
             Resolve normal room repairs dispatched from Housekeeping/Reception, or report serious issues requiring management authorization.
           </p>
         </div>
@@ -294,9 +279,9 @@ export default function MaintenanceClient({
         <div className="flex items-center gap-3">
           <button
             onClick={() => setSeriousModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-xs transition cursor-pointer flex items-center gap-2 shadow-md shadow-red-950/40"
+            className="px-4 py-2.5 rounded-[4px] bg-[#8C3B2B] hover:bg-red-700 text-[#F7F4EE] font-semibold text-xs transition cursor-pointer flex items-center gap-2 "
           >
-            <ShieldAlert className="w-4 h-4" />
+            
             Report Issue (Serious / Major)
           </button>
         </div>
@@ -304,17 +289,12 @@ export default function MaintenanceClient({
 
       {message && (
         <div
-          className={`p-4 rounded-xl border text-sm flex items-center gap-2 ${
+          className={`p-4 rounded-[4px] border text-sm flex items-center gap-2 ${
             message.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-              : "bg-red-500/10 border-red-500/30 text-red-400"
+              ? "bg-[#3F5E4D]/10 border-[#3F5E4D]/35 text-[#3F5E4D]"
+              : "bg-[#8C3B2B]/10 border-[#8C3B2B]/35 text-[#8C3B2B]"
           }`}
         >
-          {message.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0" />
-          )}
           {message.text}
         </div>
       )}
@@ -323,56 +303,56 @@ export default function MaintenanceClient({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div
           onClick={() => setActiveTab("pending")}
-          className={`p-4 rounded-2xl border transition cursor-pointer ${
+          className={`p-4 rounded-[4px] border transition cursor-pointer ${
             activeTab === "pending"
-              ? "bg-amber-500/10 border-amber-500/40 text-amber-400"
-              : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+              ? "bg-[#9A7B4F]/10 border-[#9A7B4F]/40 text-[#9A7B4F]"
+              : "bg-[#EFEAE0] border-[#D6CEC0] text-[#1E1D1B] hover:border-[#D6CEC0]"
           }`}
         >
           <div className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5" />
+            
             Pending Normal Repairs
           </div>
-          <div className="text-3xl font-bold font-serif text-white mt-2">
+          <div className="text-3xl font-bold font-serif text-[#1E1D1B] mt-2">
             {data.pendingRepairs.length}
           </div>
-          <div className="text-[10px] text-slate-400 mt-1">Awaiting technician pickup</div>
+          <div className="text-[10px] text-[#5C574F] mt-1">Awaiting technician pickup</div>
         </div>
 
         <div
           onClick={() => setActiveTab("in_progress")}
-          className={`p-4 rounded-2xl border transition cursor-pointer ${
+          className={`p-4 rounded-[4px] border transition cursor-pointer ${
             activeTab === "in_progress"
-              ? "bg-sky-500/10 border-sky-500/40 text-sky-400"
-              : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+              ? "bg-[#14213D]/10 border-[#14213D]/30 text-[#14213D]"
+              : "bg-[#EFEAE0] border-[#D6CEC0] text-[#1E1D1B] hover:border-[#D6CEC0]"
           }`}
         >
           <div className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-            <Play className="w-3.5 h-3.5" />
+            
             Repairs In Progress
           </div>
-          <div className="text-3xl font-bold font-serif text-white mt-2">
+          <div className="text-3xl font-bold font-serif text-[#1E1D1B] mt-2">
             {data.inProgressRepairs.length}
           </div>
-          <div className="text-[10px] text-slate-400 mt-1">Under active work</div>
+          <div className="text-[10px] text-[#5C574F] mt-1">Under active work</div>
         </div>
 
         <div
           onClick={() => setActiveTab("serious")}
-          className={`p-4 rounded-2xl border transition cursor-pointer ${
+          className={`p-4 rounded-[4px] border transition cursor-pointer ${
             activeTab === "serious"
-              ? "bg-red-500/10 border-red-500/40 text-red-400"
-              : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+              ? "bg-[#8C3B2B]/10 border-[#8C3B2B]/35 text-[#8C3B2B]"
+              : "bg-[#EFEAE0] border-[#D6CEC0] text-[#1E1D1B] hover:border-[#D6CEC0]"
           }`}
         >
           <div className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-            <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
+            
             Serious Escalations
           </div>
-          <div className="text-3xl font-bold font-serif text-white mt-2">
+          <div className="text-3xl font-bold font-serif text-[#1E1D1B] mt-2">
             {activeSeriousCount}
           </div>
-          <div className="text-[10px] text-red-400 mt-1">
+          <div className="text-[10px] text-[#8C3B2B] mt-1">
             {activeSeriousCount === 0
               ? "All critical escalations resolved"
               : `${pendingSeriousCount} awaiting Manager/Admin approval`}
@@ -381,72 +361,72 @@ export default function MaintenanceClient({
 
         <div
           onClick={() => setActiveTab("completed")}
-          className={`p-4 rounded-2xl border transition cursor-pointer ${
+          className={`p-4 rounded-[4px] border transition cursor-pointer ${
             activeTab === "completed"
-              ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
-              : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+              ? "bg-[#3F5E4D]/10 border-[#3F5E4D]/35 text-[#3F5E4D]"
+              : "bg-[#EFEAE0] border-[#D6CEC0] text-[#1E1D1B] hover:border-[#D6CEC0]"
           }`}
         >
           <div className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-            <History className="w-3.5 h-3.5" />
+            
             Completed History
           </div>
-          <div className="text-3xl font-bold font-serif text-white mt-2">
+          <div className="text-3xl font-bold font-serif text-[#1E1D1B] mt-2">
             {data.completedRepairs.length}
           </div>
-          <div className="text-[10px] text-slate-400 mt-1">Resolved work orders</div>
+          <div className="text-[10px] text-[#5C574F] mt-1">Resolved work orders</div>
         </div>
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-2 overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-[#D6CEC0] pb-2 overflow-x-auto">
         <button
           onClick={() => setActiveTab("pending")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
+          className={`px-4 py-2 rounded-[4px] text-xs font-semibold uppercase tracking-wider transition ${
             activeTab === "pending"
-              ? "bg-amber-500 text-slate-950 font-bold"
-              : "bg-slate-900 text-slate-400 hover:text-white"
+              ? "bg-[#14213D] text-[#F7F4EE] font-bold"
+              : "bg-[#EFEAE0] text-[#5C574F] hover:text-[#1E1D1B]"
           }`}
         >
           Pending Normal Repairs ({data.pendingRepairs.length})
         </button>
         <button
           onClick={() => setActiveTab("in_progress")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
+          className={`px-4 py-2 rounded-[4px] text-xs font-semibold uppercase tracking-wider transition ${
             activeTab === "in_progress"
-              ? "bg-sky-500 text-slate-950 font-bold"
-              : "bg-slate-900 text-slate-400 hover:text-white"
+              ? "bg-sky-500 text-[#F7F4EE] font-bold"
+              : "bg-[#EFEAE0] text-[#5C574F] hover:text-[#1E1D1B]"
           }`}
         >
           In Progress ({data.inProgressRepairs.length})
         </button>
         <button
           onClick={() => setActiveTab("serious")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition flex items-center gap-1.5 ${
+          className={`px-4 py-2 rounded-[4px] text-xs font-semibold uppercase tracking-wider transition flex items-center gap-1.5 ${
             activeTab === "serious"
-              ? "bg-red-600 text-white font-bold"
-              : "bg-slate-900 text-slate-400 hover:text-white"
+              ? "bg-[#8C3B2B] text-[#F7F4EE] font-bold"
+              : "bg-[#EFEAE0] text-[#5C574F] hover:text-[#1E1D1B]"
           }`}
         >
-          <ShieldAlert className="w-3.5 h-3.5" />
+          
           Serious Escalations ({activeSeriousCount})
         </button>
         <button
           onClick={() => setActiveTab("rooms")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
+          className={`px-4 py-2 rounded-[4px] text-xs font-semibold uppercase tracking-wider transition ${
             activeTab === "rooms"
-              ? "bg-slate-800 text-white font-bold"
-              : "bg-slate-900 text-slate-400 hover:text-white"
+              ? "bg-[#E6DFD1] text-[#1E1D1B] font-bold"
+              : "bg-[#EFEAE0] text-[#5C574F] hover:text-[#1E1D1B]"
           }`}
         >
           Rooms Out of Order ({data.roomsUnderMaintenance.length})
         </button>
         <button
           onClick={() => setActiveTab("completed")}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider transition ${
+          className={`px-4 py-2 rounded-[4px] text-xs font-semibold uppercase tracking-wider transition ${
             activeTab === "completed"
-              ? "bg-emerald-500 text-slate-950 font-bold"
-              : "bg-slate-900 text-slate-400 hover:text-white"
+              ? "bg-emerald-500 text-[#F7F4EE] font-bold"
+              : "bg-[#EFEAE0] text-[#5C574F] hover:text-[#1E1D1B]"
           }`}
         >
           History ({data.completedRepairs.length})
@@ -455,19 +435,19 @@ export default function MaintenanceClient({
 
       {/* 1. Pending Normal Repairs */}
       {activeTab === "pending" && (
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-slate-800 bg-slate-950/40">
-            <h2 className="text-sm font-semibold text-white">
+        <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] overflow-hidden ">
+          <div className="p-4 border-b border-[#D6CEC0] bg-[#F7F4EE]">
+            <h2 className="text-sm font-semibold text-[#1E1D1B]">
               Repairs Awaiting Technician Pickup
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[#5C574F] mt-0.5">
               Normal repairs reported by Housekeeping or Reception. Click &quot;Start Repair&quot; to begin work.
             </p>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <thead className="bg-[#F7F4EE] text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] border-b border-[#D6CEC0]">
                 <tr>
                   <th className="py-3.5 px-4">Ticket</th>
                   <th className="py-3.5 px-4">Room</th>
@@ -476,10 +456,10 @@ export default function MaintenanceClient({
                   <th className="py-3.5 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-[#D6CEC0]">
                 {data.pendingRepairs.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-slate-500 text-sm">
+                    <td colSpan={5} className="py-12 text-center text-[#5C574F] text-sm">
                       No pending repairs awaiting attention.
                     </td>
                   </tr>
@@ -493,29 +473,29 @@ export default function MaintenanceClient({
                         className={`transition ${
                           isTarget
                             ? "bg-amber-950/40 ring-2 ring-amber-500"
-                            : "hover:bg-slate-850/40"
+                            : "hover:bg-[#E6DFD1]"
                         }`}
                       >
-                        <td className="py-4 px-4 font-mono text-xs text-slate-400">
+                        <td className="py-4 px-4 font-mono text-xs text-[#5C574F]">
                           #{task.task_id}
                         </td>
                         <td className="py-4 px-4">
-                          <span className="font-serif font-bold text-white text-base">
+                          <span className="font-serif font-bold text-[#1E1D1B] text-base">
                             Room {task.room_number}
                           </span>
-                          <span className="text-[11px] text-slate-400 block">
+                          <span className="text-[11px] text-[#5C574F] block">
                             {task.room_type} (Floor {task.floor})
                           </span>
                         </td>
                         <td className="py-4 px-4">
-                          <div className="text-sm text-slate-200">{task.issue_description}</div>
+                          <div className="text-sm text-[#1E1D1B]">{task.issue_description}</div>
                           {task.request_source && (
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-[10px] text-[#5C574F]">
                               via {task.request_source}
                             </span>
                           )}
                         </td>
-                        <td className="py-4 px-4 text-xs text-slate-400">
+                        <td className="py-4 px-4 text-xs text-[#5C574F]">
                           {new Date(task.created_at).toLocaleTimeString([], {
                             hour: "2-digit",
                             minute: "2-digit",
@@ -525,9 +505,9 @@ export default function MaintenanceClient({
                           <button
                             onClick={() => handleStartRepair(task.task_id, task.room_number)}
                             disabled={isPending}
-                            className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto shadow-sm"
+                            className="px-3.5 py-1.5 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] disabled:opacity-50 text-[#F7F4EE] font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto "
                           >
-                            <Play className="w-3.5 h-3.5 fill-current" />
+                            
                             Start Repair
                           </button>
                         </td>
@@ -543,19 +523,19 @@ export default function MaintenanceClient({
 
       {/* 2. In Progress Repairs */}
       {activeTab === "in_progress" && (
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-slate-800 bg-slate-950/40">
-            <h2 className="text-sm font-semibold text-white">
+        <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] overflow-hidden ">
+          <div className="p-4 border-b border-[#D6CEC0] bg-[#F7F4EE]">
+            <h2 className="text-sm font-semibold text-[#1E1D1B]">
               Repairs Currently Under Work
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[#5C574F] mt-0.5">
               Technicians actively troubleshooting. Click &quot;Mark Repair Completed&quot; when the defect is resolved.
             </p>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <thead className="bg-[#F7F4EE] text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] border-b border-[#D6CEC0]">
                 <tr>
                   <th className="py-3.5 px-4">Ticket</th>
                   <th className="py-3.5 px-4">Room</th>
@@ -564,10 +544,10 @@ export default function MaintenanceClient({
                   <th className="py-3.5 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-[#D6CEC0]">
                 {data.inProgressRepairs.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-slate-500 text-sm">
+                    <td colSpan={5} className="py-12 text-center text-[#5C574F] text-sm">
                       No repairs currently in progress.
                     </td>
                   </tr>
@@ -581,33 +561,33 @@ export default function MaintenanceClient({
                         className={`transition ${
                           isTarget
                             ? "bg-sky-950/40 ring-2 ring-sky-500"
-                            : "hover:bg-slate-850/40"
+                            : "hover:bg-[#E6DFD1]"
                         }`}
                       >
-                        <td className="py-4 px-4 font-mono text-xs text-slate-400">
+                        <td className="py-4 px-4 font-mono text-xs text-[#5C574F]">
                           #{task.task_id}
                         </td>
                         <td className="py-4 px-4">
-                          <span className="font-serif font-bold text-white text-base">
+                          <span className="font-serif font-bold text-[#1E1D1B] text-base">
                             Room {task.room_number}
                           </span>
                         </td>
                         <td className="py-4 px-4 text-xs">
-                          <span className="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-medium inline-flex items-center gap-1.5">
-                            <User className="w-3 h-3 text-sky-400" />
+                          <span className="px-2.5 py-1 rounded-full bg-[#E6DFD1] text-[#1E1D1B] font-medium inline-flex items-center gap-1.5">
+                            
                             {task.assigned_to}
                           </span>
                         </td>
-                        <td className="py-4 px-4 text-xs text-slate-300">
+                        <td className="py-4 px-4 text-xs text-[#1E1D1B]">
                           {task.issue_description}
                         </td>
                         <td className="py-4 px-4 text-right">
                           <button
                             onClick={() => handleOpenCompleteModal(task.task_id, task.room_number)}
                             disabled={isPending}
-                            className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto shadow-sm"
+                            className="px-3.5 py-1.5 rounded-[4px] bg-emerald-500 hover:bg-[#3F5E4D] text-[#F7F4EE] font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto "
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            
                             Mark Repair Completed
                           </button>
                         </td>
@@ -623,29 +603,29 @@ export default function MaintenanceClient({
 
       {/* 3. Serious Escalations (Section 2 B: Approval Workflow) */}
       {activeTab === "serious" && (
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-slate-800 bg-slate-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] overflow-hidden ">
+          <div className="p-4 border-b border-[#D6CEC0] bg-[#F7F4EE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-red-400" />
+              <h2 className="text-sm font-semibold text-[#1E1D1B] flex items-center gap-2">
+                
                 Serious Problems Requiring Manager / Administrator Approval
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-[#5C574F] mt-0.5">
                 Complete Sequence: WAITING FOR APPROVAL &rarr; APPROVED &rarr; MAINTENANCE IN PROGRESS &rarr; COMPLETED.
               </p>
             </div>
             <button
               onClick={() => setSeriousModalOpen(true)}
-              className="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 shrink-0"
+              className="px-3.5 py-1.5 rounded-[4px] bg-[#8C3B2B] hover:bg-red-700 text-[#F7F4EE] font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 shrink-0"
             >
-              <ShieldAlert className="w-3.5 h-3.5" />
+              
               Report New Serious Issue
             </button>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <thead className="bg-[#F7F4EE] text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] border-b border-[#D6CEC0]">
                 <tr>
                   <th className="py-3.5 px-4">Issue / Title</th>
                   <th className="py-3.5 px-4">Location</th>
@@ -655,10 +635,10 @@ export default function MaintenanceClient({
                   <th className="py-3.5 px-4 text-right">Available Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-[#D6CEC0]">
                 {seriousIssues.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-500 text-sm">
+                    <td colSpan={6} className="py-12 text-center text-[#5C574F] text-sm">
                       No serious issues currently escalated.
                     </td>
                   </tr>
@@ -672,38 +652,38 @@ export default function MaintenanceClient({
                         className={`transition ${
                           isTarget
                             ? "bg-red-950/30 ring-2 ring-red-500"
-                            : "hover:bg-slate-850/40"
+                            : "hover:bg-[#E6DFD1]"
                         }`}
                       >
                         <td className="py-4 px-4">
-                          <div className="font-semibold text-white text-sm">{issue.title}</div>
-                          <div className="text-xs text-slate-400 mt-1 max-w-sm">{issue.description}</div>
+                          <div className="font-semibold text-[#1E1D1B] text-sm">{issue.title}</div>
+                          <div className="text-xs text-[#5C574F] mt-1 max-w-sm">{issue.description}</div>
                         </td>
 
                         <td className="py-4 px-4 text-xs">
                           {issue.roomNumber ? (
-                            <span className="font-serif font-bold text-amber-400">
+                            <span className="font-serif font-bold text-[#9A7B4F]">
                               Room {issue.roomNumber}
                             </span>
                           ) : (
-                            <span className="text-slate-400 flex items-center gap-1">
-                              <Building className="w-3 h-3" /> Property-wide
+                            <span className="text-[#5C574F] flex items-center gap-1">
+                               Property-wide
                             </span>
                           )}
                         </td>
 
-                        <td className="py-4 px-4 font-mono text-xs text-slate-300">
+                        <td className="py-4 px-4 font-mono text-xs text-[#1E1D1B]">
                           {issue.estimatedCost || "Not specified"}
                         </td>
 
                         <td className="py-4 px-4">
                           {issue.status === "pending_approval" && (
                             <div>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                                <Clock className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40">
+                                
                                 WAITING FOR APPROVAL
                               </span>
-                              <div className="text-[10px] text-slate-500 mt-1">
+                              <div className="text-[10px] text-[#5C574F] mt-1">
                                 Needs Manager or Admin review
                               </div>
                             </div>
@@ -711,15 +691,15 @@ export default function MaintenanceClient({
 
                           {issue.status === "approved" && (
                             <div>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                <CheckCircle2 className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35">
+                                
                                 APPROVED
                               </span>
-                              <div className="text-[10px] text-emerald-400 mt-1">
+                              <div className="text-[10px] text-[#3F5E4D] mt-1">
                                 Authorized by {issue.reviewedBy}
                               </div>
                               {issue.reviewNotes && (
-                                <div className="text-[10px] text-slate-400 italic">
+                                <div className="text-[10px] text-[#5C574F] italic">
                                   &quot;{issue.reviewNotes}&quot;
                                 </div>
                               )}
@@ -728,11 +708,11 @@ export default function MaintenanceClient({
 
                           {issue.status === "in_progress" && (
                             <div>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                                <Play className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#14213D]/10 text-[#14213D] border border-[#14213D]/30">
+                                
                                 MAINTENANCE IN PROGRESS
                               </span>
-                              <div className="text-[10px] text-sky-300 mt-1">
+                              <div className="text-[10px] text-[#14213D] mt-1">
                                 Started by {issue.startedBy || "Technician"}
                               </div>
                             </div>
@@ -740,11 +720,11 @@ export default function MaintenanceClient({
 
                           {issue.status === "completed" && (
                             <div>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                <Check className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35">
+                                
                                 COMPLETED
                               </span>
-                              <div className="text-[10px] text-slate-400 mt-1">
+                              <div className="text-[10px] text-[#5C574F] mt-1">
                                 Resolved by {issue.completedBy || "Technician"}
                               </div>
                             </div>
@@ -752,30 +732,30 @@ export default function MaintenanceClient({
 
                           {issue.status === "rejected" && (
                             <div>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
-                                <AlertCircle className="w-3 h-3" />
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35">
+                                
                                 DECLINED
                               </span>
-                              <div className="text-[10px] text-red-400 mt-1">
+                              <div className="text-[10px] text-[#8C3B2B] mt-1">
                                 {issue.reviewNotes || "Declined by management"}
                               </div>
                             </div>
                           )}
                         </td>
 
-                        <td className="py-4 px-4 text-xs text-slate-300">
+                        <td className="py-4 px-4 text-xs text-[#1E1D1B]">
                           {issue.status === "completed" && issue.completionNotes && (
-                            <div className="text-emerald-300/90 text-xs">
+                            <div className="text-[#3F5E4D]/90 text-xs">
                               Resolution: &quot;{issue.completionNotes}&quot;
                             </div>
                           )}
                           {issue.status === "in_progress" && issue.startedAt && (
-                            <div className="text-slate-400 text-[11px]">
+                            <div className="text-[#5C574F] text-[11px]">
                               Active since {new Date(issue.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                             </div>
                           )}
                           {issue.status === "pending_approval" && (
-                            <div className="text-slate-500 text-[11px]">
+                            <div className="text-[#5C574F] text-[11px]">
                               Reported by {issue.reportedBy}
                             </div>
                           )}
@@ -786,9 +766,9 @@ export default function MaintenanceClient({
                             <button
                               onClick={() => handleStartSeriousMaintenance(issue.id)}
                               disabled={isPending}
-                              className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto shadow-md shadow-emerald-950/40"
+                              className="px-3.5 py-1.5 rounded-[4px] bg-emerald-500 hover:bg-[#3F5E4D] text-[#F7F4EE] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto "
                             >
-                              <Play className="w-3.5 h-3.5 fill-current" />
+                              
                               Start Maintenance
                             </button>
                           )}
@@ -797,28 +777,28 @@ export default function MaintenanceClient({
                             <button
                               onClick={() => handleOpenCompleteSeriousModal(issue)}
                               disabled={isPending}
-                              className="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto shadow-md shadow-sky-950/40"
+                              className="px-3.5 py-1.5 rounded-[4px] bg-sky-500 hover:bg-[#14213D] text-[#F7F4EE] font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ml-auto "
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              
                               Finish Maintenance
                             </button>
                           )}
 
                           {issue.status === "pending_approval" && (
-                            <span className="text-xs text-amber-400/80 italic">
+                            <span className="text-xs text-[#9A7B4F]/80 italic">
                               Awaiting Manager/Admin Approval
                             </span>
                           )}
 
                           {issue.status === "completed" && (
-                            <span className="text-xs text-emerald-400 font-semibold inline-flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span className="text-xs text-[#3F5E4D] font-semibold inline-flex items-center gap-1">
+                              
                               Work Finished
                             </span>
                           )}
 
                           {issue.status === "rejected" && (
-                            <span className="text-xs text-slate-500 italic">
+                            <span className="text-xs text-[#5C574F] italic">
                               Closed
                             </span>
                           )}
@@ -837,42 +817,42 @@ export default function MaintenanceClient({
       {activeTab === "rooms" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {data.roomsUnderMaintenance.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-slate-500 text-sm">
+            <div className="col-span-full py-12 text-center text-[#5C574F] text-sm">
               All hotel rooms are functional with zero technical defects.
             </div>
           ) : (
             data.roomsUnderMaintenance.map((r) => (
               <div
                 key={r.room_id}
-                className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 flex flex-col justify-between"
+                className="p-5 rounded-[4px] bg-[#EFEAE0] border border-[#9A7B4F]/40 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="font-serif text-xl font-bold text-white">
+                    <span className="font-serif text-xl font-bold text-[#1E1D1B]">
                       Room {r.room_number}
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40">
                       Under Maintenance
                     </span>
                   </div>
-                  <div className="mt-2 text-xs text-slate-400">
+                  <div className="mt-2 text-xs text-[#5C574F]">
                     <div>Type: {r.room_type}</div>
                     <div>Floor: {r.floor}</div>
                   </div>
                   {r.notes && (
-                    <div className="mt-3 p-2 rounded-lg bg-amber-500/5 border border-amber-500/20 text-[11px] text-amber-300">
+                    <div className="mt-3 p-2 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 text-[11px] text-[#9A7B4F]">
                       {r.notes}
                     </div>
                   )}
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                <div className="mt-4 pt-3 border-t border-[#D6CEC0] flex items-center justify-between">
                   <button
                     onClick={() => handleRequestCleaning(r.room_id, r.room_number)}
                     disabled={isPending}
-                    className="w-full py-1.5 px-3 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 text-violet-400 border border-violet-500/30 text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-1.5 px-3 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/30 text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    
                     Request Cleaning
                   </button>
                 </div>
@@ -884,10 +864,10 @@ export default function MaintenanceClient({
 
       {/* 5. Completed History */}
       {activeTab === "completed" && (
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden shadow-xl">
+        <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] overflow-hidden ">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <thead className="bg-[#F7F4EE] text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] border-b border-[#D6CEC0]">
                 <tr>
                   <th className="py-3.5 px-4">Ticket</th>
                   <th className="py-3.5 px-4">Room</th>
@@ -897,29 +877,29 @@ export default function MaintenanceClient({
                   <th className="py-3.5 px-4 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-[#D6CEC0]">
                 {data.completedRepairs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-500 text-sm">
+                    <td colSpan={6} className="py-12 text-center text-[#5C574F] text-sm">
                       No completed repairs on record yet.
                     </td>
                   </tr>
                 ) : (
                   data.completedRepairs.map((task) => (
-                    <tr key={task.task_id} className="hover:bg-slate-850/40 transition">
-                      <td className="py-4 px-4 font-mono text-xs text-slate-400">
+                    <tr key={task.task_id} className="hover:bg-[#E6DFD1] transition">
+                      <td className="py-4 px-4 font-mono text-xs text-[#5C574F]">
                         #{task.task_id}
                       </td>
-                      <td className="py-4 px-4 font-serif font-bold text-white">
+                      <td className="py-4 px-4 font-serif font-bold text-[#1E1D1B]">
                         Room {task.room_number}
                       </td>
-                      <td className="py-4 px-4 text-xs text-slate-300">
+                      <td className="py-4 px-4 text-xs text-[#1E1D1B]">
                         {task.assigned_to}
                       </td>
-                      <td className="py-4 px-4 text-xs text-slate-300 max-w-xs">
+                      <td className="py-4 px-4 text-xs text-[#1E1D1B] max-w-xs">
                         {task.issue_description}
                       </td>
-                      <td className="py-4 px-4 text-xs text-slate-400">
+                      <td className="py-4 px-4 text-xs text-[#5C574F]">
                         {task.completed_at
                           ? new Date(task.completed_at).toLocaleDateString([], {
                               month: "short",
@@ -930,8 +910,8 @@ export default function MaintenanceClient({
                           : "-"}
                       </td>
                       <td className="py-4 px-4 text-right">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          <CheckCircle2 className="w-3 h-3" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35">
+                          
                           Resolved
                         </span>
                       </td>
@@ -948,7 +928,7 @@ export default function MaintenanceClient({
       {activeTab === "notifications" && (
         <div className="space-y-3">
           {data.notifications.length === 0 ? (
-            <div className="p-8 text-center text-slate-500 text-sm rounded-2xl bg-slate-900 border border-slate-800">
+            <div className="p-8 text-center text-[#5C574F] text-sm rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0]">
               No new maintenance notifications.
             </div>
           ) : (
@@ -963,19 +943,19 @@ export default function MaintenanceClient({
                     setActiveTab("pending");
                   }
                 }}
-                className="p-4 rounded-xl bg-slate-900 hover:bg-slate-850 cursor-pointer transition border border-slate-800 hover:border-amber-500/30 flex items-start justify-between gap-4"
+                className="p-4 rounded-[4px] bg-[#EFEAE0] hover:bg-[#E6DFD1] cursor-pointer transition border border-[#D6CEC0] hover:border-[#9A7B4F]/40 flex items-start justify-between gap-4"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0 mt-0.5">
-                    <Bell className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 flex items-center justify-center text-[#9A7B4F] shrink-0 mt-0.5">
+                    
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-semibold text-white">{notif.title}</h4>
-                      <span className="text-[10px] text-amber-400 font-medium">Click to view task</span>
+                      <h4 className="text-sm font-semibold text-[#1E1D1B]">{notif.title}</h4>
+                      <span className="text-[10px] text-[#9A7B4F] font-medium">Click to view task</span>
                     </div>
-                    <p className="text-xs text-slate-300 mt-0.5">{notif.message}</p>
-                    <span className="text-[10px] text-slate-500 mt-1 block">
+                    <p className="text-xs text-[#1E1D1B] mt-0.5">{notif.message}</p>
+                    <span className="text-[10px] text-[#5C574F] mt-1 block">
                       {new Date(notif.timestamp).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -985,7 +965,7 @@ export default function MaintenanceClient({
                 </div>
 
                 {notif.roomNumber && (
-                  <span className="px-2.5 py-1 rounded-lg bg-slate-800 font-mono text-xs font-semibold text-amber-400">
+                  <span className="px-2.5 py-1 rounded-[4px] bg-[#E6DFD1] font-mono text-xs font-semibold text-[#9A7B4F]">
                     Room {notif.roomNumber}
                   </span>
                 )}
@@ -997,18 +977,18 @@ export default function MaintenanceClient({
 
       {/* Complete Repair Modal (Normal Repairs) */}
       {completeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-md rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+              
               Complete Repair for Room {selectedRoomNumber}
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#5C574F] mt-1">
               Add technical resolution notes. The system will verify if cleaning is also pending before making the room Available.
             </p>
 
             <div className="mt-4">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2">
                 Resolution Notes
               </label>
               <textarea
@@ -1016,7 +996,7 @@ export default function MaintenanceClient({
                 onChange={(e) => setResolutionNotes(e.target.value)}
                 placeholder="e.g. Replaced AC capacitor and verified thermostat functionality. Room cooling verified."
                 rows={3}
-                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="w-full p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
               />
             </div>
 
@@ -1026,9 +1006,9 @@ export default function MaintenanceClient({
                 id="reqCleaning"
                 checked={requestCleaningAfterRepair}
                 onChange={(e) => setRequestCleaningAfterRepair(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-emerald-500 cursor-pointer"
+                className="w-4 h-4 rounded border-[#D6CEC0] bg-[#F7F4EE] text-emerald-500 focus:ring-emerald-500 cursor-pointer"
               />
-              <label htmlFor="reqCleaning" className="text-xs text-slate-300 cursor-pointer">
+              <label htmlFor="reqCleaning" className="text-xs text-[#1E1D1B] cursor-pointer">
                 Dispatch post-repair turnover cleaning to Housekeeping (Recommended)
               </label>
             </div>
@@ -1036,14 +1016,14 @@ export default function MaintenanceClient({
             <div className="mt-6 flex items-center justify-end gap-3">
               <button
                 onClick={() => setCompleteModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmComplete}
                 disabled={isPending}
-                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-slate-950 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 rounded-[4px] bg-emerald-500 hover:bg-[#3F5E4D] disabled:opacity-50 text-[#F7F4EE] text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
               >
                 {isPending ? "Completing..." : "Verify & Complete"}
               </button>
@@ -1054,19 +1034,19 @@ export default function MaintenanceClient({
 
       {/* Complete Serious Escalation Modal */}
       {completeSeriousModalOpen && selectedSeriousIssue && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-md rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+              
               Finish Serious Maintenance: {selectedSeriousIssue.title}
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#5C574F] mt-1">
               {selectedSeriousIssue.roomNumber && `Room ${selectedSeriousIssue.roomNumber} — `}
               Record technician completion notes. The system will recalculate room availability.
             </p>
 
             <div className="mt-4">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2">
                 Technician Completion Notes
               </label>
               <textarea
@@ -1074,7 +1054,7 @@ export default function MaintenanceClient({
                 onChange={(e) => setSeriousCompletionNotes(e.target.value)}
                 placeholder="e.g. Compressor replaced by HVAC contractor. Temperature calibrated to 21°C. System running smoothly."
                 rows={3}
-                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500"
+                className="w-full p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
               />
             </div>
 
@@ -1084,14 +1064,14 @@ export default function MaintenanceClient({
                   setCompleteSeriousModalOpen(false);
                   setSelectedSeriousIssue(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmCompleteSerious}
                 disabled={isPending}
-                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-slate-950 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 rounded-[4px] bg-emerald-500 hover:bg-[#3F5E4D] disabled:opacity-50 text-[#F7F4EE] text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
               >
                 {isPending ? "Completing..." : "Record Completion & Restore"}
               </button>
@@ -1102,17 +1082,17 @@ export default function MaintenanceClient({
 
       {/* Section 2 B: Report Serious Issue Modal (Escalation to Manager/Admin) */}
       {seriousModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-red-500/40 p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-lg rounded-[4px] bg-[#EFEAE0] border border-[#8C3B2B]/35 p-6 ">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
-                <ShieldAlert className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-[4px] bg-[#8C3B2B]/10 border border-[#8C3B2B]/35 flex items-center justify-center text-[#8C3B2B] shrink-0">
+                
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white font-serif">
+                <h3 className="text-lg font-bold text-[#1E1D1B] font-serif">
                   Report Serious Problem / Budget Escalation
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-[#5C574F] mt-1">
                   For major issues requiring Manager or Administrator approval (e.g., major electrical defects, water pipe leakage, structural damage, or external contractor expense).
                 </p>
               </div>
@@ -1120,21 +1100,21 @@ export default function MaintenanceClient({
 
             <form onSubmit={handleSubmitSeriousIssue} className="mt-5 space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                  Affected Room Number <span className="text-slate-500 text-[10px] lowercase">(leave blank if property-wide)</span>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  Affected Room Number <span className="text-[#5C574F] text-[10px] lowercase">(leave blank if property-wide)</span>
                 </label>
                 <input
                   type="text"
                   value={seriousRoomNumber}
                   onChange={(e) => setSeriousRoomNumber(e.target.value)}
                   placeholder="e.g. 204 or Boiler Room"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-red-500 font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-red-500 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                  Issue Title <span className="text-red-400">*</span>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  Issue Title <span className="text-[#8C3B2B]">*</span>
                 </label>
                 <input
                   type="text"
@@ -1142,26 +1122,26 @@ export default function MaintenanceClient({
                   value={seriousTitle}
                   onChange={(e) => setSeriousTitle(e.target.value)}
                   placeholder="e.g. HVAC Compressor Failure or Main Pipe Rupture"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-red-500"
+                  className="w-full px-3.5 py-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-red-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                  Estimated Budget / Contractor Cost <span className="text-slate-500 text-[10px] lowercase">(optional)</span>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  Estimated Budget / Contractor Cost <span className="text-[#5C574F] text-[10px] lowercase">(optional)</span>
                 </label>
                 <input
                   type="text"
                   value={seriousEstimatedCost}
                   onChange={(e) => setSeriousEstimatedCost(e.target.value)}
                   placeholder="e.g. $850 (OEM part + contractor labor)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-red-500 font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-red-500 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                  Detailed Description &amp; Justification <span className="text-red-400">*</span>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  Detailed Description &amp; Justification <span className="text-[#8C3B2B]">*</span>
                 </label>
                 <textarea
                   required
@@ -1169,7 +1149,7 @@ export default function MaintenanceClient({
                   onChange={(e) => setSeriousDescription(e.target.value)}
                   placeholder="Describe the severity, damage assessment, risk to operations, and reasons why external authorization or replacement is necessary..."
                   rows={4}
-                  className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-red-500"
+                  className="w-full p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-red-500"
                 />
               </div>
 
@@ -1177,16 +1157,16 @@ export default function MaintenanceClient({
                 <button
                   type="button"
                   onClick={() => setSeriousModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                  className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 shadow-md shadow-red-950/40"
+                  className="px-4 py-2 rounded-[4px] bg-[#8C3B2B] hover:bg-red-700 disabled:opacity-50 text-[#F7F4EE] text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 "
                 >
-                  <Send className="w-3.5 h-3.5" />
+                  
                   {isPending ? "Submitting..." : "Submit to Manager & Admin"}
                 </button>
               </div>

@@ -2,16 +2,6 @@
 
 import { useState, useTransition, useEffect, useRef } from "react";
 import { submitHousekeepingRoomStatus, markNotificationRead } from "@/app/actions/staff";
-import {
-  Sparkles,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Bell,
-  BedDouble,
-  Wrench,
-  User,
-} from "lucide-react";
 
 interface TaskItem {
   task_id: number;
@@ -150,82 +140,77 @@ export default function HousekeepingClient({
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       {/* Header */}
-      <div className="border-b border-slate-800 pb-4">
-        <h1 className="text-2xl font-serif font-bold text-white flex items-center gap-2.5">
-          <Sparkles className="w-6 h-6 text-emerald-400" />
+      <div className="border-b border-[#D6CEC0] pb-4">
+        <h1 className="text-2xl font-serif font-bold text-[#1E1D1B] flex items-center gap-2.5">
+          
           Housekeeping – Room Cleanliness
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs text-[#5C574F] mt-1">
           Manage room turnaround. Select a status for each room to update cleaning progress, complete turnover, or dispatch maintenance.
         </p>
       </div>
 
       {feedback && (
         <div
-          className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${
+          className={`p-3.5 rounded-[4px] border text-xs flex items-center gap-2 ${
             feedback.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-              : "bg-red-500/10 border-red-500/30 text-red-400"
+              ? "bg-[#3F5E4D]/10 border-[#3F5E4D]/35 text-[#3F5E4D]"
+              : "bg-[#8C3B2B]/10 border-[#8C3B2B]/35 text-[#8C3B2B]"
           }`}
         >
-          {feedback.type === "success" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0" />
-          )}
           {feedback.text}
         </div>
       )}
 
       {/* Summary Counters */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="p-3.5 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5C574F]">
             Awaiting Cleaning
           </div>
-          <div className="text-2xl font-bold font-serif text-white mt-1">
+          <div className="text-2xl font-bold font-serif text-[#1E1D1B] mt-1">
             {activeRooms.length}
           </div>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="p-3.5 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5C574F]">
             In Progress
           </div>
-          <div className="text-2xl font-bold font-serif text-white mt-1">
+          <div className="text-2xl font-bold font-serif text-[#1E1D1B] mt-1">
             {inProgressList.length}
           </div>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="p-3.5 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#5C574F]">
             Cleaned Today
           </div>
-          <div className="text-2xl font-bold font-serif text-white mt-1">
+          <div className="text-2xl font-bold font-serif text-[#1E1D1B] mt-1">
             {data.completedTasks.length}
           </div>
         </div>
       </div>
 
       {/* Main Room Cleanliness Table with Single Status Dropdown */}
-      <div className="rounded-xl bg-slate-900 border border-slate-800 overflow-hidden shadow-sm">
-        <div className="p-4 border-b border-slate-800 bg-slate-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] overflow-hidden ">
+        <div className="p-4 border-b border-[#D6CEC0] bg-[#F7F4EE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-[#1E1D1B]">
               Housekeeping Queue &amp; Turnover Tasks
             </h2>
-            <span className="text-xs text-slate-400 font-medium">
+            <span className="text-xs text-[#5C574F] font-medium">
               {allActiveTasks.length} active room turnaround{allActiveTasks.length === 1 ? "" : "s"} in queue
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+          <div className="flex items-center gap-1.5 bg-[#F7F4EE] p-1 rounded-[4px] border border-[#D6CEC0] text-xs">
             <button
               onClick={() => setFilterMode("all")}
-              className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
+              className={`px-3 py-1 rounded-[4px] font-semibold transition cursor-pointer ${
                 filterMode === "all"
-                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35"
+                  : "text-[#5C574F] hover:text-[#1E1D1B]"
               }`}
             >
               All Workload ({allActiveTasks.length})
@@ -233,10 +218,10 @@ export default function HousekeepingClient({
             {currentStaffId && (
               <button
                 onClick={() => setFilterMode("mine")}
-                className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
+                className={`px-3 py-1 rounded-[4px] font-semibold transition cursor-pointer ${
                   filterMode === "mine"
-                    ? "bg-violet-500/20 text-violet-400 border border-violet-500/30"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/30"
+                    : "text-[#5C574F] hover:text-[#1E1D1B]"
                 }`}
               >
                 Assigned to Me ({myTasks.length})
@@ -244,10 +229,10 @@ export default function HousekeepingClient({
             )}
             <button
               onClick={() => setFilterMode("unassigned")}
-              className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
+              className={`px-3 py-1 rounded-[4px] font-semibold transition cursor-pointer ${
                 filterMode === "unassigned"
-                  ? "bg-amber-500/20 text-amber-400 border border-amber-500/30"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
+                  : "text-[#5C574F] hover:text-[#1E1D1B]"
               }`}
             >
               Unassigned ({unassignedTasks.length})
@@ -257,7 +242,7 @@ export default function HousekeepingClient({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+            <thead className="bg-[#F7F4EE] text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] border-b border-[#D6CEC0]">
               <tr>
                 <th className="py-3 px-4">Room</th>
                 <th className="py-3 px-4">Floor / Category</th>
@@ -267,10 +252,10 @@ export default function HousekeepingClient({
                 <th className="py-3 px-4 text-right">Update Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[#D6CEC0]">
               {displayedTasks.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-500 text-xs">
+                  <td colSpan={6} className="py-10 text-center text-[#5C574F] text-xs">
                     {filterMode === "mine"
                       ? "No tasks currently assigned to you."
                       : filterMode === "unassigned"
@@ -291,16 +276,16 @@ export default function HousekeepingClient({
                       className={`transition ${
                         isTarget
                           ? "bg-violet-950/40 ring-2 ring-violet-500"
-                          : "hover:bg-slate-850/40"
+                          : "hover:bg-[#E6DFD1]"
                       }`}
                     >
-                      <td className="py-3.5 px-4 font-serif font-bold text-white text-sm">
+                      <td className="py-3.5 px-4 font-serif font-bold text-[#1E1D1B] text-sm">
                         Room {t.room_number}
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-300">
+                      <td className="py-3.5 px-4 text-[#1E1D1B]">
                         <div>{t.room_type}</div>
-                        <div className="text-slate-500 text-[11px]">Floor {t.floor}</div>
+                        <div className="text-[#5C574F] text-[11px]">Floor {t.floor}</div>
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -308,17 +293,17 @@ export default function HousekeepingClient({
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                               currentStaffId && t.assigned_to_id === currentStaffId
-                                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold"
-                                : "bg-slate-800 text-slate-300 border border-slate-700"
+                                ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35 font-bold"
+                                : "bg-[#E6DFD1] text-[#1E1D1B] border border-[#D6CEC0]"
                             }`}
                           >
-                            <User className="w-3 h-3" />
+                            
                             {currentStaffId && t.assigned_to_id === currentStaffId
                               ? "Assigned to You"
                               : t.assigned_to}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40">
                             Unassigned
                           </span>
                         )}
@@ -328,16 +313,16 @@ export default function HousekeepingClient({
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
                             isInProgress
-                              ? "bg-violet-500/10 text-violet-400 border border-violet-500/20"
-                              : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                              ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/30"
+                              : "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
                           }`}
                         >
-                          <Clock className="w-3 h-3" />
+                          
                           {isInProgress ? "In Progress" : "Pending Cleaning"}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-400 max-w-xs">
+                      <td className="py-3.5 px-4 text-[#5C574F] max-w-xs">
                         {t.notes}
                       </td>
 
@@ -353,7 +338,7 @@ export default function HousekeepingClient({
                                 e.target.value as "in_progress" | "cleaned" | "need_maintenance"
                               )
                             }
-                            className="py-1.5 px-2.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500 transition cursor-pointer"
+                            className="py-1.5 px-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-xs text-[#1E1D1B] focus:outline-none focus:border-emerald-500 transition cursor-pointer"
                           >
                             <option value="" disabled>
                               Select Status...
@@ -365,8 +350,8 @@ export default function HousekeepingClient({
 
                           {/* Inline comment field when Need Maintenance is selected */}
                           {isCommentOpen && (
-                            <div className="w-72 p-3 rounded-lg bg-slate-950 border border-orange-500/40 text-left space-y-2 mt-1 shadow-lg">
-                              <label className="block text-[11px] font-semibold text-orange-400 uppercase tracking-wider">
+                            <div className="w-72 p-3 rounded-[4px] bg-[#F7F4EE] border border-[#9A6B2F]/35 text-left space-y-2 mt-1 ">
+                              <label className="block text-[11px] font-semibold text-[#9A6B2F] uppercase tracking-wider">
                                 Describe Maintenance Issue
                               </label>
                               <input
@@ -374,13 +359,13 @@ export default function HousekeepingClient({
                                 value={maintenanceComment}
                                 onChange={(e) => setMaintenanceComment(e.target.value)}
                                 placeholder="e.g. Air conditioning is not working properly."
-                                className="w-full p-2 rounded-md bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-orange-500"
+                                className="w-full p-2 rounded-md bg-[#EFEAE0] border border-[#D6CEC0] text-xs text-[#1E1D1B] focus:outline-none focus:border-orange-500"
                               />
                               <div className="flex items-center justify-end gap-2 pt-1">
                                 <button
                                   type="button"
                                   onClick={() => setSelectedActionRoom(null)}
-                                  className="px-2.5 py-1 text-[11px] text-slate-400 hover:text-white"
+                                  className="px-2.5 py-1 text-[11px] text-[#5C574F] hover:text-[#1E1D1B]"
                                 >
                                   Cancel
                                 </button>
@@ -388,7 +373,7 @@ export default function HousekeepingClient({
                                   type="button"
                                   onClick={() => handleMaintenanceSubmit(t.room_id)}
                                   disabled={isPending || !maintenanceComment.trim()}
-                                  className="px-3 py-1 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-slate-950 font-semibold text-[11px] rounded-md transition"
+                                  className="px-3 py-1 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-[#F7F4EE] font-semibold text-[11px] rounded-md transition"
                                 >
                                   Submit Request
                                 </button>
@@ -408,26 +393,26 @@ export default function HousekeepingClient({
 
       {/* Rooms Awaiting Maintenance Section */}
       {data.roomsWaitingForMaintenance && data.roomsWaitingForMaintenance.length > 0 && (
-        <div className="rounded-xl bg-slate-900 border border-slate-800 p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-orange-400 mb-2 flex items-center gap-1.5">
-            <Wrench className="w-3.5 h-3.5 text-orange-400" />
+        <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9A6B2F] mb-2 flex items-center gap-1.5">
+            
             Rooms Awaiting Maintenance ({data.roomsWaitingForMaintenance.length})
           </h3>
-          <p className="text-xs text-slate-400 mb-3">
+          <p className="text-xs text-[#5C574F] mb-3">
             These rooms are currently under active repair or blocked by maintenance. Cleaning turnover will be dispatched once technicians complete repairs.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {data.roomsWaitingForMaintenance.map((r) => (
-              <div key={r.room_id} className="p-3 rounded-lg bg-slate-950 border border-orange-500/30 text-xs">
+              <div key={r.room_id} className="p-3 rounded-[4px] bg-[#F7F4EE] border border-[#9A6B2F]/35 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">Room {r.room_number}</span>
-                  <span className="text-[10px] uppercase font-bold text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded border border-orange-500/20">
+                  <span className="font-bold text-[#1E1D1B]">Room {r.room_number}</span>
+                  <span className="text-[10px] uppercase font-bold text-[#9A6B2F] bg-[#9A6B2F]/10 px-2 py-0.5 rounded border border-[#9A6B2F]/35">
                     Maintenance
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-400 mt-1">{r.room_type} (Floor {r.floor})</div>
+                <div className="text-[11px] text-[#5C574F] mt-1">{r.room_type} (Floor {r.floor})</div>
                 {r.notes && (
-                  <div className="text-[11px] text-amber-300/80 italic mt-1 line-clamp-2">
+                  <div className="text-[11px] text-[#9A7B4F]/80 italic mt-1 line-clamp-2">
                     Issue: {r.notes}
                   </div>
                 )}
@@ -438,14 +423,14 @@ export default function HousekeepingClient({
       )}
 
       {/* Checkout Notifications Section */}
-      <div className="rounded-xl bg-slate-900 border border-slate-800 p-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
-          <Bell className="w-3.5 h-3.5 text-amber-400" />
+      <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-3 flex items-center gap-1.5">
+          
           Recent Checkout Notifications
         </h3>
 
         {data.notifications.length === 0 ? (
-          <div className="text-xs text-slate-500 py-3 text-center">
+          <div className="text-xs text-[#5C574F] py-3 text-center">
             No recent checkout notifications.
           </div>
         ) : (
@@ -458,19 +443,19 @@ export default function HousekeepingClient({
                     await markNotificationRead(notif.id);
                   });
                 }}
-                className="p-3 rounded-lg bg-slate-950 hover:bg-slate-850 hover:border-emerald-500/30 cursor-pointer transition border border-slate-800/80 flex items-center justify-between text-xs"
+                className="p-3 rounded-[4px] bg-[#F7F4EE] hover:bg-[#E6DFD1] hover:border-[#3F5E4D]/35 cursor-pointer transition border border-[#D6CEC0] flex items-center justify-between text-xs"
               >
                 <div>
-                  <span className="font-semibold text-white">{notif.title}</span>
-                  <span className="text-slate-400 ml-2">{notif.message}</span>
+                  <span className="font-semibold text-[#1E1D1B]">{notif.title}</span>
+                  <span className="text-[#5C574F] ml-2">{notif.message}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   {notif.roomNumber && (
-                    <span className="px-2 py-0.5 rounded bg-slate-800 font-mono text-[11px] text-amber-400">
+                    <span className="px-2 py-0.5 rounded bg-[#E6DFD1] font-mono text-[11px] text-[#9A7B4F]">
                       Room {notif.roomNumber}
                     </span>
                   )}
-                  <span className="text-[11px] text-slate-500 font-mono">
+                  <span className="text-[11px] text-[#5C574F] font-mono">
                     {new Date(notif.timestamp).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",

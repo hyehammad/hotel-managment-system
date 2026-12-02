@@ -1,13 +1,28 @@
 import type { Metadata } from "next";
+import { EB_Garamond, DM_Sans } from "next/font/google";
 import "./globals.css";
+
+const ebGaramond = EB_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-sans",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
-    default: "Grand Horizon Hotel & Suites",
-    template: "%s | Grand Horizon Hotel & Suites",
+    default: "AURELMONT HOUSE | Domaine d'Aurelmont",
+    template: "%s | AURELMONT HOUSE",
   },
   description:
-    "Experience sophisticated luxury and unmatched comfort at Grand Horizon Hotel & Suites in Karachi. Book your stay directly with zero booking fees.",
+    "AURELMONT HOUSE — Domaine d'Aurelmont, Est. 1886 (Fictional Heritage). Dignitas in Hospitio. Aristocratic European heritage combined with contemporary quiet luxury.",
 };
 
 export default function RootLayout({
@@ -16,7 +31,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full antialiased font-sans">
+    <html
+      lang="en"
+      className={`h-full antialiased ${ebGaramond.variable} ${dmSans.variable} font-sans`}
+    >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

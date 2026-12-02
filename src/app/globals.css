@@ -1,8 +1,80 @@
 @import "tailwindcss";
 
 :root {
-  --background: #020617;
-  --foreground: #f8fafc;
+  /* AURELMONT HOUSE — Default Theme Tokens */
+  --background: #F7F4EE;
+  --foreground: #1E1D1B;
+
+  /* AURELMONT HOUSE — Formalized Design Tokens */
+  --ah-ivory: #F7F4EE;
+  --ah-stone: #EFEAE0;
+  --ah-champagne: #E6DFD1;
+  --ah-taupe-border: #D6CEC0;
+  --ah-ink: #1E1D1B;
+  --ah-ink-secondary: #5C574F;
+  --ah-bronze: #9A7B4F;
+  --ah-navy: #14213D;
+
+  /* Operational Status Tokens */
+  --ah-status-available: #3F5E4D;
+  --ah-status-cleaning: #9A6B2F;
+  --ah-status-maintenance: #8C3B2B;
+
+  /* Architectural Geometry */
+  --ah-radius-sm: 2px;
+  --ah-radius-md: 4px;
+}
+
+@theme inline {
+  --font-serif: var(--font-serif), "EB Garamond", Georgia, serif;
+  --font-sans: var(--font-sans), "DM Sans", system-ui, sans-serif;
+}
+
+.aurelmont-theme {
+  background-color: var(--ah-ivory);
+  color: var(--ah-ink);
+  font-family: var(--font-sans);
+}
+
+.aurelmont-theme h1,
+.aurelmont-theme h2,
+.aurelmont-theme h3,
+.aurelmont-theme .font-editorial {
+  font-family: var(--font-serif);
+}
+
+.ah-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes ah-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.ah-skeleton {
+  background-color: var(--ah-stone);
+  background-image: linear-gradient(
+    90deg,
+    var(--ah-stone) 0%,
+    var(--ah-champagne) 50%,
+    var(--ah-stone) 100%
+  );
+  background-size: 200% 100%;
+  animation: ah-shimmer 2.2s ease-in-out infinite;
+  border-radius: var(--ah-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ah-skeleton {
+    animation: none;
+    background-image: none;
+    background-color: var(--ah-stone);
+  }
 }
 
 body {

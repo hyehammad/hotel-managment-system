@@ -93,7 +93,17 @@ export async function checkRoomTypeAvailability(
 }
 
 // 2. Submit a guest reservation with concurrency row locking (SELECT ... FOR UPDATE)
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+
 export async function submitGuestBooking(input: BookingInput): Promise<BookingResult> {
+  const ip = await getClientIp();
+  const rl = checkRateLimit(`guest-booking:${ip}`, 10, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      success: false,
+      message: `Too many reservation requests. Please try again in ${rl.retryAfterSec}s.`,
+    };
+  }
   try {
     const {
       roomTypeId,
@@ -361,6 +371,14 @@ export async function submitGuestBooking(input: BookingInput): Promise<BookingRe
 
 // 3. Guest booking lookup by Reference ID and Email or Phone
 export async function lookupGuestBooking(referenceInput: string, contactInput: string) {
+  const ip = await getClientIp();
+  const rl = checkRateLimit(`guest-lookup:${ip}`, 20, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      found: false as const,
+      error: `Too many lookup attempts. Please try again in ${rl.retryAfterSec}s.`,
+    };
+  }
   try {
     if (!referenceInput || typeof referenceInput !== "string" || referenceInput.trim().length === 0 || referenceInput.length > 50) {
       return { success: false, message: "Invalid booking reference format. Example: RES-0001 or 1" };

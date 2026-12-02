@@ -78,6 +78,8 @@ export async function getStaffSession(): Promise<StaffSession | null> {
 
 // ─── Staff Login ─────────────────────────────────────────────────────────────
 
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+
 export async function staffLogin(
   _prevState: { error?: string } | null,
   formData: FormData
@@ -87,6 +89,12 @@ export async function staffLogin(
 
   if (!rawUsername || !password) {
     return { error: "Username and password are required." };
+  }
+
+  const ip = await getClientIp();
+  const rl = checkRateLimit(`staff-login:${ip}:${rawUsername.toLowerCase()}`, 10, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return { error: `Too many login attempts. Please try again in ${rl.retryAfterSec}s.` };
   }
 
   // Support flexible aliases: "housekeeping" <-> "housekeeper"
@@ -151,6 +159,14 @@ export async function staffLogin(
     redirect("/staff/dashboard/maintenance");
   } else if (roleLower === "receptionist") {
     redirect("/staff/dashboard/reservations");
+  } else if (roleLower === "accountant") {
+    redirect("/staff/dashboard/accounting");
+  } else if (roleLower === "chef") {
+    redirect("/staff/dashboard/kds");
+  } else if (roleLower === "diningstaff") {
+    redirect("/staff/dashboard/dining");
+  } else if (roleLower === "inventorymanager" || roleLower === "inventorystaff") {
+    redirect("/staff/dashboard/inventory");
   } else {
     redirect("/staff/dashboard");
   }

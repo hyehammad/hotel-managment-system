@@ -1,5 +1,4 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { GuestShell } from "@/components/layout/GuestShell";
 import LookupClient from "./LookupClient";
 
 export const dynamic = "force-dynamic";
@@ -12,15 +11,11 @@ export default async function LookupPage({
   const params = await searchParams;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-amber-500 selection:text-slate-950">
-      <Navbar />
-      <main className="flex-1">
-        <LookupClient
-          initialRef={params?.ref}
-          initialContact={params?.contact}
-        />
-      </main>
-      <Footer />
-    </div>
+    <GuestShell>
+      <LookupClient
+        initialRef={params?.ref}
+        initialContact={params?.contact}
+      />
+    </GuestShell>
   );
 }

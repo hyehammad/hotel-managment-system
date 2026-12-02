@@ -35,8 +35,10 @@ model guests {
   city          String?         @db.VarChar(50)
   id_type       guests_id_type?
   id_number     String?         @db.VarChar(50)
-  created_at    DateTime        @default(now()) @db.Timestamp(0)
-  reservations  reservations[]
+  created_at        DateTime            @default(now()) @db.Timestamp(0)
+  guest_memberships guest_memberships?
+  dining_orders     dining_orders[]
+  reservations      reservations[]
 
   @@unique([id_type, id_number], map: "uq_guests_id")
   @@index([email], map: "idx_guests_email")
@@ -50,9 +52,12 @@ model housekeeping_tasks {
   assigned_to  Int?
   status       housekeeping_tasks_status @default(pending)
   created_at   DateTime                  @default(now()) @db.DateTime(0)
-  completed_at DateTime?                 @db.DateTime(0)
-  notes        String?                   @db.VarChar(255)
-  staff        staff?                    @relation(fields: [assigned_to], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_hk_assigned_to")
+  completed_at      DateTime?                 @db.DateTime(0)
+  notes             String?                   @db.VarChar(255)
+  task_category     String                    @default("turnover") @db.VarChar(30)
+  estimated_minutes Int?
+  labor_cost        Decimal?                  @db.Decimal(10, 2)
+  staff             staff?                    @relation(fields: [assigned_to], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_hk_assigned_to")
   rooms        rooms                     @relation(fields: [room_id], references: [room_id], onUpdate: Restrict, map: "fk_hk_room")
 
   @@index([assigned_to], map: "fk_hk_assigned_to")
@@ -62,25 +67,30 @@ model housekeeping_tasks {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model invoice_items {
-  item_id        Int                     @id @default(autoincrement())
-  invoice_id     Int
-  item_type      invoice_items_item_type
-  stay_id        Int?                    @unique(map: "uq_ii_stay")
-  order_id       Int?                    @unique(map: "uq_ii_order")
-  description    String                  @db.VarChar(255)
-  quantity       Int
-  unit_price     Decimal                 @db.Decimal(10, 2)
-  invoices       invoices                @relation(fields: [invoice_id], references: [invoice_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_ii_invoice")
-  service_orders service_orders?         @relation(fields: [order_id], references: [order_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ii_order")
-  stays          stays?                  @relation(fields: [stay_id], references: [stay_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ii_stay")
+  item_id              Int                     @id @default(autoincrement())
+  invoice_id           Int
+  item_type            invoice_items_item_type
+  stay_id              Int?                    @unique(map: "uq_ii_stay")
+  order_id             Int?                    @unique(map: "uq_ii_order")
+  dining_order_id      Int?
+  dining_order_item_id Int?                    @unique(map: "uq_ii_dining_order_item")
+  description          String                  @db.VarChar(255)
+  quantity             Int
+  unit_price           Decimal                 @db.Decimal(10, 2)
+  invoices             invoices                @relation(fields: [invoice_id], references: [invoice_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_ii_invoice")
+  service_orders       service_orders?         @relation(fields: [order_id], references: [order_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ii_order")
+  stays                stays?                  @relation(fields: [stay_id], references: [stay_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ii_stay")
 
   @@index([invoice_id], map: "fk_ii_invoice")
+  @@index([dining_order_id], map: "idx_ii_dining_order")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model invoices {
   invoice_id      Int             @id @default(autoincrement())
-  reservation_id  Int             @unique(map: "uq_invoices_reservation")
+  reservation_id  Int?            @unique(map: "uq_invoices_reservation")
+  dining_order_id Int?            @unique(map: "uq_invoices_dining_order")
+  invoice_source  invoices_source @default(room_folio)
   issue_date      DateTime        @default(now()) @db.DateTime(0)
   subtotal        Decimal         @db.Decimal(10, 2)
   tax_amount      Decimal         @default(0.00) @db.Decimal(10, 2)
@@ -90,25 +100,34 @@ model invoices {
   generated_by    Int
   invoice_items   invoice_items[]
   staff           staff           @relation(fields: [generated_by], references: [staff_id], onUpdate: Restrict, map: "fk_inv_generated_by")
-  reservations    reservations    @relation(fields: [reservation_id], references: [reservation_id], onUpdate: Restrict, map: "fk_inv_reservation")
+  reservations    reservations?   @relation(fields: [reservation_id], references: [reservation_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_inv_reservation")
 
   @@index([generated_by], map: "fk_inv_generated_by")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model payments {
-  payment_id      Int             @id @default(autoincrement())
-  reservation_id  Int
-  amount          Decimal         @db.Decimal(10, 2)
-  method          payments_method
-  transaction_ref String?         @db.VarChar(100)
-  processed_by    Int
-  paid_at         DateTime        @default(now()) @db.DateTime(0)
-  staff           staff           @relation(fields: [processed_by], references: [staff_id], onUpdate: Restrict, map: "fk_pay_processed_by")
-  reservations    reservations    @relation(fields: [reservation_id], references: [reservation_id], onUpdate: Restrict, map: "fk_pay_reservation")
+  payment_id        Int             @id @default(autoincrement())
+  reservation_id    Int?
+  dining_order_id   Int?
+  payment_type      payments_type   @default(payment)
+  parent_payment_id Int?
+  refund_reason     String?         @db.VarChar(255)
+  idempotency_key   String?         @unique(map: "uq_pay_idempotency") @db.VarChar(64)
+  amount            Decimal         @db.Decimal(10, 2)
+  method            payments_method
+  transaction_ref   String?         @db.VarChar(100)
+  processed_by      Int
+  paid_at           DateTime        @default(now()) @db.DateTime(0)
+  staff             staff           @relation(fields: [processed_by], references: [staff_id], onUpdate: Restrict, map: "fk_pay_processed_by")
+  reservations      reservations?   @relation(fields: [reservation_id], references: [reservation_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pay_reservation")
+  parent_payment    payments?       @relation("PaymentReversals", fields: [parent_payment_id], references: [payment_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_pay_parent")
+  child_reversals   payments[]      @relation("PaymentReversals")
 
   @@index([processed_by], map: "fk_pay_processed_by")
   @@index([reservation_id, paid_at], map: "idx_pay_res_paid")
+  @@index([dining_order_id], map: "idx_pay_dining_order")
+  @@index([parent_payment_id], map: "idx_pay_parent")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -136,9 +155,12 @@ model reservations {
   adults            Int                 @db.TinyInt
   children          Int                 @default(0) @db.TinyInt
   status            reservations_status @default(pending)
-  special_requests  String?             @db.Text
-  cancel_reason     String?             @db.VarChar(255)
-  created_at        DateTime            @default(now()) @db.Timestamp(0)
+  special_requests   String?             @db.Text
+  cancel_reason      String?             @db.VarChar(255)
+  includes_breakfast Boolean             @default(false)
+  breakfast_adults   Int                 @default(0) @db.TinyInt
+  breakfast_children Int                 @default(0) @db.TinyInt
+  created_at         DateTime            @default(now()) @db.Timestamp(0)
   invoices          invoices?
   payments          payments[]
   reservation_rooms reservation_rooms[]
@@ -188,9 +210,11 @@ model rooms {
   room_type_id       Int
   status             rooms_status         @default(available)
   notes              String?              @db.VarChar(255)
-  housekeeping_tasks housekeeping_tasks[]
-  reservation_rooms  reservation_rooms[]
-  room_types         room_types           @relation(fields: [room_type_id], references: [room_type_id], onUpdate: Restrict, map: "fk_rooms_type")
+  housekeeping_tasks   housekeeping_tasks[]
+  reservation_rooms    reservation_rooms[]
+  room_direct_costs    room_direct_costs[]
+  room_allocated_costs room_allocated_costs[]
+  room_types           room_types             @relation(fields: [room_type_id], references: [room_type_id], onUpdate: Restrict, map: "fk_rooms_type")
 
   @@index([room_type_id], map: "fk_rooms_type")
   @@index([status], map: "idx_rooms_status")
@@ -246,6 +270,28 @@ model staff {
   roles                             roles                @relation(fields: [role_id], references: [role_id], onUpdate: Restrict, map: "fk_staff_role")
   stays_stays_checked_in_byTostaff  stays[]              @relation("stays_checked_in_byTostaff")
   stays_stays_checked_out_byTostaff stays[]              @relation("stays_checked_out_byTostaff")
+  journal_entries_posted            journal_entries[]    @relation("JournalPostedBy")
+  accounting_periods_closed         accounting_periods[]  @relation("PeriodClosedBy")
+  accounting_periods_locked         accounting_periods[]  @relation("PeriodLockedBy")
+  stock_movements_created           stock_movements[]     @relation("MovementCreatedBy")
+  stock_counts_counted              stock_counts[]        @relation("CountedBy")
+  stock_counts_approved             stock_counts[]        @relation("CountApprovedBy")
+  purchase_orders_created           purchase_orders[]     @relation("PoOrderedBy")
+  purchase_orders_approved          purchase_orders[]     @relation("PoApprovedBy")
+  goods_receipts_received           goods_receipts[]      @relation("GrnReceivedBy")
+  stock_transfers_requested         stock_transfers[]     @relation("XferRequestedBy")
+  stock_transfers_approved          stock_transfers[]     @relation("XferApprovedBy")
+  stock_transfers_dispatched        stock_transfers[]     @relation("XferDispatchedBy")
+  stock_transfers_received          stock_transfers[]       @relation("XferReceivedBy")
+  recipes_created                   recipes[]               @relation("RecipeCreatedBy")
+  dining_orders_created             dining_orders[]         @relation("DiningOrderCreatedBy")
+  breakfast_redemptions_logged      breakfast_redemptions[] @relation("BreakfastRedeemedBy")
+  vendor_bills_created              vendor_bills[]          @relation("BillCreatedBy")
+  vendor_bills_approved             vendor_bills[]          @relation("BillApprovedBy")
+  vendor_payments_paid              vendor_payments[]       @relation("VendorPaidBy")
+  bank_statements_imported          bank_statements[]       @relation("StmtImportedBy")
+  bank_statements_reconciled        bank_statements[]       @relation("StmtReconciledBy")
+  room_direct_costs_logged          room_direct_costs[]     @relation("RoomCostCreatedBy")
 
   @@index([role_id], map: "fk_staff_role")
 }
@@ -258,9 +304,11 @@ model stays {
   actual_check_out                  DateTime?         @db.DateTime(0)
   checked_in_by                     Int
   checked_out_by                    Int?
-  feedback                          feedback?
-  invoice_items                     invoice_items?
-  service_orders                    service_orders[]
+  feedback              feedback?
+  invoice_items         invoice_items?
+  service_orders        service_orders[]
+  dining_orders         dining_orders[]
+  breakfast_redemptions breakfast_redemptions[]
   staff_stays_checked_in_byTostaff  staff             @relation("stays_checked_in_byTostaff", fields: [checked_in_by], references: [staff_id], onUpdate: Restrict, map: "fk_stays_in_by")
   staff_stays_checked_out_byTostaff staff?            @relation("stays_checked_out_byTostaff", fields: [checked_out_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_stays_out_by")
   reservation_rooms                 reservation_rooms @relation(fields: [reservation_room_id], references: [reservation_room_id], onUpdate: Restrict, map: "fk_stays_rr")
@@ -274,6 +322,1072 @@ enum invoice_items_item_type {
   service
   penalty
   other
+  dining
+}
+
+enum invoices_source {
+  room_folio
+  dining_direct
+}
+
+enum payments_type {
+  payment
+  refund
+  void
+}
+
+enum accounting_period_status {
+  open
+  closed
+  locked
+}
+
+enum account_type {
+  asset
+  liability
+  equity
+  revenue
+  expense
+}
+
+enum normal_balance {
+  debit
+  credit
+}
+
+enum journal_entry_status {
+  posted
+  reversed
+}
+
+model accounting_periods {
+  period_id  Int                      @id @default(autoincrement())
+  code       String                   @unique(map: "uq_ap_code") @db.VarChar(20)
+  name       String                   @db.VarChar(64)
+  start_date DateTime                 @db.Date
+  end_date   DateTime                 @db.Date
+  status     accounting_period_status @default(open)
+  closed_by  Int?
+  closed_at  DateTime?                @db.DateTime(0)
+  locked_by  Int?
+  locked_at  DateTime?                @db.DateTime(0)
+  created_at DateTime                 @default(now()) @db.Timestamp(0)
+
+  staff_closed         staff?                 @relation("PeriodClosedBy", fields: [closed_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ap_closed_by")
+  staff_locked         staff?                 @relation("PeriodLockedBy", fields: [locked_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ap_locked_by")
+  journal_entries      journal_entries[]
+  room_allocated_costs room_allocated_costs[]
+
+  @@index([start_date, end_date], map: "idx_ap_dates")
+  @@index([status], map: "idx_ap_status")
+}
+
+model chart_of_accounts {
+  account_id        Int            @id @default(autoincrement())
+  code              String         @unique(map: "uq_coa_code") @db.VarChar(20)
+  name              String         @db.VarChar(100)
+  account_type      account_type
+  normal_balance    normal_balance
+  parent_account_id Int?
+  is_system         Boolean        @default(false)
+  is_active         Boolean        @default(true)
+  created_at        DateTime       @default(now()) @db.Timestamp(0)
+
+  parent_account chart_of_accounts?  @relation("CoaHierarchy", fields: [parent_account_id], references: [account_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_coa_parent")
+  child_accounts chart_of_accounts[] @relation("CoaHierarchy")
+  journal_lines         journal_lines[]
+  tax_rates             tax_rates[]
+  vendor_bill_items     vendor_bill_items[]
+  bank_accounts         bank_accounts[]
+  cost_allocation_rules cost_allocation_rules[]
+
+  @@index([account_type], map: "idx_coa_type")
+  @@index([parent_account_id], map: "idx_coa_parent")
+}
+
+model journal_entries {
+  entry_id             Int                  @id @default(autoincrement())
+  entry_number         String               @unique(map: "uq_je_number") @db.VarChar(40)
+  entry_date           DateTime             @db.Date
+  period_id            Int
+  source_type          String               @db.VarChar(40)
+  source_id            Int?
+  description          String               @db.VarChar(255)
+  status               journal_entry_status @default(posted)
+  reverses_entry_id    Int?                 @unique(map: "uq_je_reverses")
+  reversed_by_entry_id Int?                 @unique(map: "uq_je_reversed_by")
+  reversed_at          DateTime?            @db.DateTime(0)
+  idempotency_key      String               @unique(map: "uq_je_idempotency") @db.VarChar(64)
+  posted_by            Int
+  posted_at            DateTime             @default(now()) @db.Timestamp(0)
+
+  accounting_periods accounting_periods @relation(fields: [period_id], references: [period_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_je_period")
+  staff_posted       staff              @relation("JournalPostedBy", fields: [posted_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_je_posted_by")
+  journal_lines      journal_lines[]
+
+  @@index([period_id, entry_date], map: "idx_je_period_date")
+  @@index([source_type, source_id], map: "idx_je_source")
+}
+
+model journal_lines {
+  line_id     Int     @id @default(autoincrement())
+  entry_id    Int
+  line_number Int
+  account_id  Int
+  debit       Decimal @default(0.00) @db.Decimal(12, 2)
+  credit      Decimal @default(0.00) @db.Decimal(12, 2)
+  description String? @db.VarChar(255)
+
+  journal_entries   journal_entries   @relation(fields: [entry_id], references: [entry_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_jl_entry")
+  chart_of_accounts chart_of_accounts @relation(fields: [account_id], references: [account_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_jl_account")
+
+  @@unique([entry_id, line_number], map: "uq_jl_entry_line")
+  @@index([account_id], map: "idx_jl_account")
+}
+
+model tax_rates {
+  tax_rate_id          Int      @id @default(autoincrement())
+  code                 String   @unique(map: "uq_tr_code") @db.VarChar(30)
+  name                 String   @db.VarChar(80)
+  rate_percent         Decimal  @db.Decimal(5, 2)
+  liability_account_id Int
+  applies_to           String   @db.VarChar(40)
+  is_active            Boolean  @default(true)
+  created_at           DateTime @default(now()) @db.Timestamp(0)
+
+  chart_of_accounts chart_of_accounts @relation(fields: [liability_account_id], references: [account_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_tr_account")
+  dining_outlets    dining_outlets[]
+
+  @@index([liability_account_id], map: "idx_tr_account")
+}
+
+// ─── Phase 21C: Perpetual Inventory & Recipe Management ───────────────────────
+
+enum inventory_item_category {
+  produce
+  protein
+  dairy
+  dry_goods
+  beverage
+  packaging
+  housekeeping_supply
+  prep_batch
+}
+
+enum stock_movement_type {
+  opening_stock
+  receipt
+  transfer_out
+  transfer_in
+  consumption
+  wastage
+  adjustment
+  return_to_vendor
+  count_variance
+  production_in
+}
+
+enum stock_count_status {
+  draft
+  submitted
+  approved
+  cancelled
+}
+
+enum purchase_order_status {
+  draft
+  approved
+  partially_received
+  received
+  cancelled
+}
+
+enum stock_transfer_status {
+  requested
+  approved
+  in_transit
+  received
+  discrepancy_resolved
+  cancelled
+}
+
+model units_of_measure {
+  unit_id     Int      @id @default(autoincrement())
+  code        String   @unique(map: "uq_uom_code") @db.VarChar(20)
+  name        String   @db.VarChar(50)
+  unit_family String   @db.VarChar(20)
+  base_factor Decimal  @db.Decimal(14, 6)
+  created_at  DateTime @default(now()) @db.Timestamp(0)
+
+  inventory_items    inventory_items[]
+  recipes_yield      recipes[]            @relation("RecipeYieldUnit")
+  recipe_ingredients recipe_ingredients[]
+}
+
+model inventory_locations {
+  location_id   Int      @id @default(autoincrement())
+  code          String   @unique(map: "uq_inv_loc_code") @db.VarChar(30)
+  name          String   @db.VarChar(80)
+  location_type String   @db.VarChar(30)
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now()) @db.Timestamp(0)
+
+  stock_balances        stock_balances[]
+  stock_movements       stock_movements[]
+  stock_counts          stock_counts[]
+  purchase_orders       purchase_orders[]
+  goods_receipts        goods_receipts[]
+  transfers_from        stock_transfers[]       @relation("XferFromLoc")
+  transfers_to          stock_transfers[]       @relation("XferToLoc")
+  recipe_cost_snapshots recipe_cost_snapshots[]
+  dining_outlets        dining_outlets[]
+  food_court_counters   food_court_counters[]
+}
+
+model suppliers {
+  supplier_id  Int      @id @default(autoincrement())
+  code         String   @unique(map: "uq_sup_code") @db.VarChar(30)
+  name         String   @db.VarChar(100)
+  contact_name String?  @db.VarChar(80)
+  phone        String?  @db.VarChar(25)
+  email        String?  @db.VarChar(100)
+  tax_id       String?  @db.VarChar(40)
+  is_active    Boolean  @default(true)
+  created_at   DateTime @default(now()) @db.Timestamp(0)
+
+  stock_movements stock_movements[]
+  purchase_orders purchase_orders[]
+  goods_receipts  goods_receipts[]
+  vendor_bills    vendor_bills[]
+  vendor_payments vendor_payments[]
+}
+
+model inventory_items {
+  item_id       Int                     @id @default(autoincrement())
+  sku           String                  @unique(map: "uq_inv_item_sku") @db.VarChar(40)
+  name          String                  @db.VarChar(120)
+  category      inventory_item_category
+  base_unit_id  Int
+  reorder_point Decimal                 @default(0.000) @db.Decimal(12, 3)
+  is_active     Boolean                 @default(true)
+  created_at    DateTime                @default(now()) @db.Timestamp(0)
+
+  base_unit            units_of_measure       @relation(fields: [base_unit_id], references: [unit_id], onUpdate: Restrict, map: "fk_ii_base_unit")
+  stock_balances       stock_balances[]
+  stock_movements      stock_movements[]
+  stock_count_items    stock_count_items[]
+  purchase_order_items purchase_order_items[]
+  goods_receipt_items  goods_receipt_items[]
+  stock_transfer_items stock_transfer_items[]
+  recipe_ingredients   recipe_ingredients[]
+  produced_by_recipes  recipes[]              @relation("RecipeProducesItem")
+
+  @@index([base_unit_id], map: "idx_ii_base_unit")
+  @@index([category], map: "idx_ii_category")
+}
+
+model stock_balances {
+  balance_id        Int      @id @default(autoincrement())
+  item_id           Int
+  location_id       Int
+  quantity_on_hand  Decimal  @default(0.000) @db.Decimal(12, 3)
+  weighted_avg_cost Decimal  @default(0.0000) @db.Decimal(12, 4)
+  total_value       Decimal  @default(0.00) @db.Decimal(12, 2)
+  updated_at        DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  inventory_items     inventory_items     @relation(fields: [item_id], references: [item_id], onUpdate: Restrict, map: "fk_sb_item")
+  inventory_locations inventory_locations @relation(fields: [location_id], references: [location_id], onUpdate: Restrict, map: "fk_sb_loc")
+
+  @@unique([item_id, location_id], map: "uq_sb_item_loc")
+  @@index([location_id], map: "idx_sb_loc")
+}
+
+model stock_movements {
+  movement_id       Int                 @id @default(autoincrement())
+  item_id           Int
+  location_id       Int
+  movement_type     stock_movement_type
+  quantity_delta    Decimal             @db.Decimal(12, 3)
+  unit_cost         Decimal             @db.Decimal(12, 4)
+  total_cost        Decimal             @db.Decimal(12, 2)
+  balance_after_qty Decimal             @db.Decimal(12, 3)
+  wac_after         Decimal             @db.Decimal(12, 4)
+  supplier_id       Int?
+  reference_no      String?             @db.VarChar(60)
+  source_type       String              @db.VarChar(40)
+  source_id         Int?
+  idempotency_key   String              @unique(map: "uq_sm_idempotency") @db.VarChar(64)
+  notes             String?             @db.VarChar(255)
+  created_by        Int
+  created_at        DateTime            @default(now()) @db.Timestamp(0)
+
+  inventory_items     inventory_items     @relation(fields: [item_id], references: [item_id], onUpdate: Restrict, map: "fk_sm_item")
+  inventory_locations inventory_locations @relation(fields: [location_id], references: [location_id], onUpdate: Restrict, map: "fk_sm_loc")
+  suppliers           suppliers?          @relation(fields: [supplier_id], references: [supplier_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_sm_sup")
+  staff               staff               @relation("MovementCreatedBy", fields: [created_by], references: [staff_id], onUpdate: Restrict, map: "fk_sm_staff")
+
+  @@index([item_id, location_id, created_at], map: "idx_sm_item_loc_date")
+  @@index([source_type, source_id], map: "idx_sm_source")
+  @@index([supplier_id], map: "idx_sm_sup")
+  @@index([created_by], map: "idx_sm_staff")
+}
+
+model stock_counts {
+  count_id    Int                @id @default(autoincrement())
+  count_number String            @unique(map: "uq_sc_number") @db.VarChar(40)
+  location_id Int
+  status      stock_count_status @default(draft)
+  counted_by  Int
+  approved_by Int?
+  counted_at  DateTime           @default(now()) @db.DateTime(0)
+  approved_at DateTime?          @db.DateTime(0)
+
+  inventory_locations inventory_locations @relation(fields: [location_id], references: [location_id], onUpdate: Restrict, map: "fk_sc_loc")
+  staff_counted       staff               @relation("CountedBy", fields: [counted_by], references: [staff_id], onUpdate: Restrict, map: "fk_sc_counted")
+  staff_approved      staff?              @relation("CountApprovedBy", fields: [approved_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_sc_approved")
+  items               stock_count_items[]
+
+  @@index([location_id], map: "idx_sc_loc")
+  @@index([counted_by], map: "idx_sc_counted")
+  @@index([approved_by], map: "idx_sc_approved")
+}
+
+model stock_count_items {
+  count_item_id Int     @id @default(autoincrement())
+  count_id      Int
+  item_id       Int
+  system_qty    Decimal @db.Decimal(12, 3)
+  counted_qty   Decimal @db.Decimal(12, 3)
+  variance_qty  Decimal @db.Decimal(12, 3)
+
+  stock_counts    stock_counts    @relation(fields: [count_id], references: [count_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_sci_count")
+  inventory_items inventory_items @relation(fields: [item_id], references: [item_id], onUpdate: Restrict, map: "fk_sci_item")
+
+  @@unique([count_id, item_id], map: "uq_sci_count_item")
+  @@index([item_id], map: "idx_sci_item")
+}
+
+model purchase_orders {
+  po_id       Int                   @id @default(autoincrement())
+  po_number   String                @unique(map: "uq_po_number") @db.VarChar(40)
+  supplier_id Int
+  location_id Int
+  status      purchase_order_status @default(draft)
+  ordered_by  Int
+  approved_by Int?
+  notes       String?               @db.VarChar(255)
+  created_at  DateTime              @default(now()) @db.Timestamp(0)
+
+  suppliers           suppliers              @relation(fields: [supplier_id], references: [supplier_id], onUpdate: Restrict, map: "fk_po_sup")
+  inventory_locations inventory_locations    @relation(fields: [location_id], references: [location_id], onUpdate: Restrict, map: "fk_po_loc")
+  staff_ordered       staff                  @relation("PoOrderedBy", fields: [ordered_by], references: [staff_id], onUpdate: Restrict, map: "fk_po_ordered")
+  staff_approved      staff?                 @relation("PoApprovedBy", fields: [approved_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_po_approved")
+  items               purchase_order_items[]
+  goods_receipts      goods_receipts[]
+
+  @@index([supplier_id], map: "idx_po_sup")
+  @@index([location_id], map: "idx_po_loc")
+  @@index([ordered_by], map: "idx_po_ordered")
+  @@index([approved_by], map: "idx_po_approved")
+}
+
+model purchase_order_items {
+  po_item_id   Int     @id @default(autoincrement())
+  po_id        Int
+  item_id      Int
+  ordered_qty  Decimal @db.Decimal(12, 3)
+  received_qty Decimal @default(0.000) @db.Decimal(12, 3)
+  unit_cost    Decimal @db.Decimal(12, 4)
+
+  purchase_orders     purchase_orders       @relation(fields: [po_id], references: [po_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_poi_po")
+  inventory_items     inventory_items       @relation(fields: [item_id], references: [item_id], onUpdate: Restrict, map: "fk_poi_item")
+  goods_receipt_items goods_receipt_items[]
+
+  @@index([po_id], map: "idx_poi_po")
+  @@index([item_id], map: "idx_poi_item")
+}
+
+model goods_receipts {
+  grn_id      Int      @id @default(autoincrement())
+  grn_number  String   @unique(map: "uq_grn_number") @db.VarChar(40)
+  po_id       Int?
+  supplier_id Int
+  location_id Int
+  received_by Int
+  received_at DateTime @default(now()) @db.DateTime(0)
+  notes       String?  @db.VarChar(255)
+
+  purchase_orders     purchase_orders?      @relation(fields: [po_id], references: [po_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_grn_po")
+  suppliers           suppliers             @relation(fields: [supplier_id], references: [supplier_id], onUpdate: Restrict, map: "fk_grn_sup")
+  inventory_locations inventory_locations   @relation(fields: [location_id], references: [location_id], onUpdate: Restrict, map: "fk_grn_loc")
+  staff_received      staff                 @relation("GrnReceivedBy", fields: [received_by], references: [staff_id], onUpdate: Restrict, map: "fk_grn_staff")
+  items               goods_receipt_items[]
+
+  @@index([po_id], map: "idx_grn_po")
+  @@index([supplier_id], map: "idx_grn_sup")
+  @@index([location_id], map: "idx_grn_loc")
+  @@index([received_by], map: "idx_grn_staff")
+}
+
+model goods_receipt_items {
+  grn_item_id  Int     @id @default(autoincrement())
+  grn_id       Int
+  po_item_id   Int?
+  item_id      Int
+  accepted_qty Decimal @db.Decimal(12, 3)
+  rejected_qty Decimal @default(0.000) @db.Decimal(12, 3)
+  unit_cost    Decimal @db.Decimal(12, 4)
+
+  goods_receipts       goods_receipts        @relation(fields: [grn_id], references: [grn_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_grni_grn")
+  purchase_order_items purchase_order_items? @relation(fields: [po_item_id], references: [po_item_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_grni_poi")
+  inventory_items      inventory_items       @relation(fields: [item_id], references: [item_id], onUpdate: Restrict, map: "fk_grni_item")
+
+  @@index([grn_id], map: "idx_grni_grn")
+  @@index([po_item_id], map: "idx_grni_poi")
+  @@index([item_id], map: "idx_grni_item")
+}
+
+model stock_transfers {
+  transfer_id      Int                   @id @default(autoincrement())
+  transfer_number  String                @unique(map: "uq_st_number") @db.VarChar(40)
+  from_location_id Int
+  to_location_id   Int
+  status           stock_transfer_status @default(requested)
+  requested_by     Int
+  approved_by      Int?
+  dispatched_by    Int?
+  received_by      Int?
+  dispatched_at    DateTime?             @db.DateTime(0)
+  received_at      DateTime?             @db.DateTime(0)
+  notes            String?               @db.VarChar(255)
+  created_at       DateTime              @default(now()) @db.Timestamp(0)
+
+  from_location    inventory_locations    @relation("XferFromLoc", fields: [from_location_id], references: [location_id], onUpdate: Restrict, map: "fk_st_from")
+  to_location      inventory_locations    @relation("XferToLoc", fields: [to_location_id], references: [location_id], onUpdate: Restrict, map: "fk_st_to")
+  staff_requested  staff                  @relation("XferRequestedBy", fields: [requested_by], references: [staff_id], onUpdate: Restrict, map: "fk_st_req")
+  staff_approved   staff?                 @relation("XferApprovedBy", fields: [approved_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_st_app")
+  staff_dispatched staff?                 @relation("XferDispatchedBy", fields: [dispatched_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_st_disp")
+  staff_received   staff?                 @relation("XferReceivedBy", fields: [received_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_st_rec")
+  items            stock_transfer_items[]
+
+  @@index([from_location_id], map: "idx_st_from")
+  @@index([to_location_id], map: "idx_st_to")
+  @@index([requested_by], map: "idx_st_req")
+  @@index([approved_by], map: "idx_st_app")
+  @@index([dispatched_by], map: "idx_st_disp")
+  @@index([received_by], map: "idx_st_rec")
+}
+
+model stock_transfer_items {
+  transfer_item_id   Int      @id @default(autoincrement())
+  transfer_id        Int
+  item_id            Int
+  requested_qty      Decimal  @db.Decimal(12, 3)
+  dispatched_qty     Decimal  @default(0.000) @db.Decimal(12, 3)
+  received_qty       Decimal  @default(0.000) @db.Decimal(12, 3)
+  damaged_qty        Decimal  @default(0.000) @db.Decimal(12, 3)
+  unit_cost_snapshot Decimal? @db.Decimal(12, 4)
+
+  stock_transfers stock_transfers @relation(fields: [transfer_id], references: [transfer_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_sti_xfer")
+  inventory_items inventory_items @relation(fields: [item_id], references: [item_id], onUpdate: Restrict, map: "fk_sti_item")
+
+  @@index([transfer_id], map: "idx_sti_xfer")
+  @@index([item_id], map: "idx_sti_item")
+}
+
+model recipes {
+  recipe_id         Int      @id @default(autoincrement())
+  recipe_group_code String   @db.VarChar(40)
+  version           Int      @default(1)
+  is_current        Boolean  @default(true)
+  name              String   @db.VarChar(120)
+  yield_quantity    Decimal  @default(1.000) @db.Decimal(10, 3)
+  yield_unit_id     Int
+  produces_item_id  Int?
+  is_active         Boolean  @default(true)
+  notes             String?  @db.VarChar(255)
+  created_by        Int
+  created_at        DateTime @default(now()) @db.Timestamp(0)
+
+  yield_unit        units_of_measure        @relation("RecipeYieldUnit", fields: [yield_unit_id], references: [unit_id], onUpdate: Restrict, map: "fk_rec_yield_unit")
+  produces_item     inventory_items?        @relation("RecipeProducesItem", fields: [produces_item_id], references: [item_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_rec_produces")
+  staff_created     staff                   @relation("RecipeCreatedBy", fields: [created_by], references: [staff_id], onUpdate: Restrict, map: "fk_rec_staff")
+  ingredients       recipe_ingredients[]    @relation("RecipeIngredients")
+  used_as_subrecipe recipe_ingredients[]    @relation("SubRecipeRef")
+  cost_snapshots    recipe_cost_snapshots[]
+  menu_items        menu_items[]
+  menu_variants     menu_item_variants[]
+
+  @@unique([recipe_group_code, version], map: "uq_rec_group_ver")
+  @@index([yield_unit_id], map: "idx_rec_yield_unit")
+  @@index([produces_item_id], map: "idx_rec_produces")
+  @@index([created_by], map: "idx_rec_staff")
+}
+
+model recipe_ingredients {
+  ingredient_id        Int     @id @default(autoincrement())
+  recipe_id            Int
+  line_number          Int
+  item_id              Int?
+  sub_recipe_id        Int?
+  quantity             Decimal @db.Decimal(12, 4)
+  unit_id              Int
+  waste_factor_percent Decimal @default(0.00) @db.Decimal(5, 2)
+  substitution_group   String? @db.VarChar(40)
+  is_optional          Boolean @default(false)
+
+  recipes         recipes          @relation("RecipeIngredients", fields: [recipe_id], references: [recipe_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_ri_rec")
+  inventory_items inventory_items? @relation(fields: [item_id], references: [item_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ri_item")
+  sub_recipe      recipes?         @relation("SubRecipeRef", fields: [sub_recipe_id], references: [recipe_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ri_subrec")
+  units           units_of_measure @relation(fields: [unit_id], references: [unit_id], onUpdate: Restrict, map: "fk_ri_unit")
+
+  @@unique([recipe_id, line_number], map: "uq_ri_rec_line")
+  @@index([item_id], map: "idx_ri_item")
+  @@index([sub_recipe_id], map: "idx_ri_subrec")
+  @@index([unit_id], map: "idx_ri_unit")
+}
+
+model recipe_cost_snapshots {
+  snapshot_id   Int      @id @default(autoincrement())
+  recipe_id     Int
+  location_id   Int
+  total_cost    Decimal  @db.Decimal(12, 4)
+  portion_cost  Decimal  @db.Decimal(12, 4)
+  calculated_at DateTime @default(now()) @db.Timestamp(0)
+
+  recipes             recipes             @relation(fields: [recipe_id], references: [recipe_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_rcs_rec")
+  inventory_locations inventory_locations @relation(fields: [location_id], references: [location_id], onUpdate: Restrict, map: "fk_rcs_loc")
+
+  @@index([recipe_id, location_id, calculated_at], map: "idx_rcs_rec_loc_date")
+  @@index([location_id], map: "idx_rcs_loc")
+}
+
+// ─── Phase 21D: Multi-Outlet Dining, Food Court, Breakfast & KDS ─────────────
+
+enum dining_outlet_type {
+  all_day_dining
+  breakfast
+  food_court
+  room_service
+  cafe_lounge
+  specialty
+}
+
+enum dining_order_type {
+  dine_in
+  takeaway
+  room_service
+  breakfast
+  food_court
+}
+
+enum dining_settlement_mode {
+  direct_pay
+  room_folio
+  complimentary
+  breakfast_entitlement
+}
+
+enum dining_order_status {
+  open
+  sent_to_kitchen
+  in_prep
+  ready
+  served
+  settled
+  cancelled
+}
+
+enum kds_priority {
+  normal
+  rush
+  vip
+}
+
+enum kds_status {
+  queued
+  preparing
+  ready
+  served
+  cancelled
+}
+
+model dining_outlets {
+  outlet_id             Int                @id @default(autoincrement())
+  code                  String             @unique(map: "uq_do_code") @db.VarChar(30)
+  name                  String             @db.VarChar(80)
+  outlet_type           dining_outlet_type
+  inventory_location_id Int
+  service_charge_pct    Decimal            @default(0.00) @db.Decimal(5, 2)
+  tax_rate_id           Int?
+  operating_hours       String?            @db.VarChar(100)
+  is_active             Boolean            @default(true)
+  created_at            DateTime           @default(now()) @db.Timestamp(0)
+
+  inventory_locations inventory_locations   @relation(fields: [inventory_location_id], references: [location_id], onUpdate: Restrict, map: "fk_do_loc")
+  tax_rates           tax_rates?            @relation(fields: [tax_rate_id], references: [tax_rate_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_do_tax")
+  counters            food_court_counters[]
+  categories          menu_categories[]
+  menu_items          menu_items[]
+  orders              dining_orders[]
+  stations            kitchen_stations[]
+
+  @@index([inventory_location_id], map: "idx_do_loc")
+  @@index([tax_rate_id], map: "idx_do_tax")
+}
+
+model food_court_counters {
+  counter_id            Int      @id @default(autoincrement())
+  outlet_id             Int
+  code                  String   @unique(map: "uq_fcc_code") @db.VarChar(30)
+  name                  String   @db.VarChar(80)
+  inventory_location_id Int
+  is_active             Boolean  @default(true)
+  created_at            DateTime @default(now()) @db.Timestamp(0)
+
+  dining_outlets      dining_outlets      @relation(fields: [outlet_id], references: [outlet_id], onUpdate: Restrict, map: "fk_fcc_outlet")
+  inventory_locations inventory_locations @relation(fields: [inventory_location_id], references: [location_id], onUpdate: Restrict, map: "fk_fcc_loc")
+  categories          menu_categories[]
+  menu_items          menu_items[]
+  orders              dining_orders[]
+
+  @@index([outlet_id], map: "idx_fcc_outlet")
+  @@index([inventory_location_id], map: "idx_fcc_loc")
+}
+
+model menu_categories {
+  category_id Int     @id @default(autoincrement())
+  outlet_id   Int
+  counter_id  Int?
+  name        String  @db.VarChar(80)
+  sort_order  Int     @default(0)
+  is_active   Boolean @default(true)
+
+  dining_outlets      dining_outlets       @relation(fields: [outlet_id], references: [outlet_id], onUpdate: Restrict, map: "fk_mc_outlet")
+  food_court_counters food_court_counters? @relation(fields: [counter_id], references: [counter_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_mc_counter")
+  menu_items          menu_items[]
+
+  @@index([outlet_id], map: "idx_mc_outlet")
+  @@index([counter_id], map: "idx_mc_counter")
+}
+
+model menu_items {
+  menu_item_id Int      @id @default(autoincrement())
+  outlet_id    Int
+  counter_id   Int?
+  category_id  Int
+  sku          String   @unique(map: "uq_mi_sku") @db.VarChar(40)
+  name         String   @db.VarChar(120)
+  description  String?  @db.VarChar(255)
+  base_price   Decimal  @db.Decimal(10, 2)
+  recipe_id    Int?
+  station_id   Int?
+  is_available Boolean  @default(true)
+  is_sold_out  Boolean  @default(false)
+  is_active    Boolean  @default(true)
+  created_at   DateTime @default(now()) @db.Timestamp(0)
+
+  dining_outlets      dining_outlets       @relation(fields: [outlet_id], references: [outlet_id], onUpdate: Restrict, map: "fk_mi_outlet")
+  food_court_counters food_court_counters? @relation(fields: [counter_id], references: [counter_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_mi_counter")
+  menu_categories     menu_categories      @relation(fields: [category_id], references: [category_id], onUpdate: Restrict, map: "fk_mi_cat")
+  recipes             recipes?             @relation(fields: [recipe_id], references: [recipe_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_mi_recipe")
+  kitchen_stations    kitchen_stations?    @relation(fields: [station_id], references: [station_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_mi_station")
+  variants            menu_item_variants[]
+  order_items         dining_order_items[]
+
+  @@index([outlet_id], map: "idx_mi_outlet")
+  @@index([counter_id], map: "idx_mi_counter")
+  @@index([category_id], map: "idx_mi_cat")
+  @@index([recipe_id], map: "idx_mi_recipe")
+  @@index([station_id], map: "idx_mi_station")
+}
+
+model menu_item_variants {
+  variant_id   Int     @id @default(autoincrement())
+  menu_item_id Int
+  name         String  @db.VarChar(80)
+  price_delta  Decimal @default(0.00) @db.Decimal(10, 2)
+  recipe_id    Int?
+  is_available Boolean @default(true)
+
+  menu_items  menu_items           @relation(fields: [menu_item_id], references: [menu_item_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_miv_item")
+  recipes     recipes?             @relation(fields: [recipe_id], references: [recipe_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_miv_recipe")
+  order_items dining_order_items[]
+
+  @@index([menu_item_id], map: "idx_miv_item")
+  @@index([recipe_id], map: "idx_miv_recipe")
+}
+
+model dining_orders {
+  order_id        Int                    @id @default(autoincrement())
+  order_number    String                 @unique(map: "uq_dord_number") @db.VarChar(40)
+  outlet_id       Int
+  counter_id      Int?
+  order_type      dining_order_type
+  settlement_mode dining_settlement_mode
+  status          dining_order_status    @default(open)
+  stay_id         Int?
+  guest_id        Int?
+  room_number     String?                @db.VarChar(10)
+  table_number    String?                @db.VarChar(20)
+  subtotal        Decimal                @default(0.00) @db.Decimal(10, 2)
+  discount_amount Decimal                @default(0.00) @db.Decimal(10, 2)
+  service_charge  Decimal                @default(0.00) @db.Decimal(10, 2)
+  tax_amount      Decimal                @default(0.00) @db.Decimal(10, 2)
+  total_amount    Decimal                @default(0.00) @db.Decimal(10, 2)
+  folio_posted_at DateTime?              @db.DateTime(0)
+  cancel_reason   String?                @db.VarChar(255)
+  created_by      Int
+  created_at      DateTime               @default(now()) @db.Timestamp(0)
+
+  dining_outlets        dining_outlets          @relation(fields: [outlet_id], references: [outlet_id], onUpdate: Restrict, map: "fk_dord_outlet")
+  food_court_counters   food_court_counters?    @relation(fields: [counter_id], references: [counter_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dord_counter")
+  stays                 stays?                  @relation(fields: [stay_id], references: [stay_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dord_stay")
+  guests                guests?                 @relation(fields: [guest_id], references: [guest_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_dord_guest")
+  staff_created         staff                   @relation("DiningOrderCreatedBy", fields: [created_by], references: [staff_id], onUpdate: Restrict, map: "fk_dord_staff")
+  items                 dining_order_items[]
+  kitchen_tickets       kitchen_tickets[]
+  breakfast_redemptions breakfast_redemptions[]
+
+  @@index([outlet_id], map: "idx_dord_outlet")
+  @@index([counter_id], map: "idx_dord_counter")
+  @@index([stay_id], map: "idx_dord_stay")
+  @@index([guest_id], map: "idx_dord_guest")
+  @@index([created_by], map: "idx_dord_staff")
+  @@index([status], map: "idx_dord_status")
+}
+
+model dining_order_items {
+  order_item_id         Int       @id @default(autoincrement())
+  order_id              Int
+  menu_item_id          Int
+  variant_id            Int?
+  recipe_id_snapshot    Int?
+  quantity              Int       @default(1)
+  unit_price            Decimal   @db.Decimal(10, 2)
+  discount_amount       Decimal   @default(0.00) @db.Decimal(10, 2)
+  line_total            Decimal   @db.Decimal(10, 2)
+  customization_notes   String?   @db.VarChar(255)
+  is_complimentary      Boolean   @default(false)
+  inventory_deducted_at DateTime? @db.DateTime(0)
+  cogs_snapshot         Decimal?  @db.Decimal(12, 4)
+
+  dining_orders      dining_orders       @relation(fields: [order_id], references: [order_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_doi_order")
+  menu_items         menu_items          @relation(fields: [menu_item_id], references: [menu_item_id], onUpdate: Restrict, map: "fk_doi_item")
+  menu_item_variants menu_item_variants? @relation(fields: [variant_id], references: [variant_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_doi_var")
+  kitchen_ticket_item kitchen_ticket_items?
+
+  @@index([order_id], map: "idx_doi_order")
+  @@index([menu_item_id], map: "idx_doi_item")
+  @@index([variant_id], map: "idx_doi_var")
+}
+
+model guest_memberships {
+  membership_id           Int       @id @default(autoincrement())
+  guest_id                Int       @unique(map: "uq_gm_guest")
+  tier_code               String    @db.VarChar(30)
+  complimentary_breakfast Boolean   @default(false)
+  discount_percent        Decimal   @default(0.00) @db.Decimal(5, 2)
+  is_active               Boolean   @default(true)
+  valid_until             DateTime? @db.Date
+  created_at              DateTime  @default(now()) @db.Timestamp(0)
+
+  guests guests @relation(fields: [guest_id], references: [guest_id], onUpdate: Restrict, map: "fk_gm_guest")
+}
+
+model breakfast_redemptions {
+  redemption_id   Int      @id @default(autoincrement())
+  stay_id         Int
+  redemption_date DateTime @db.Date
+  guest_slot      Int
+  dining_order_id Int?
+  redeemed_by     Int
+  redeemed_at     DateTime @default(now()) @db.Timestamp(0)
+
+  stays         stays          @relation(fields: [stay_id], references: [stay_id], onUpdate: Restrict, map: "fk_br_stay")
+  dining_orders dining_orders? @relation(fields: [dining_order_id], references: [order_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_br_order")
+  staff         staff          @relation("BreakfastRedeemedBy", fields: [redeemed_by], references: [staff_id], onUpdate: Restrict, map: "fk_br_staff")
+
+  @@unique([stay_id, redemption_date, guest_slot], map: "uq_br_stay_date_slot")
+  @@index([dining_order_id], map: "idx_br_order")
+  @@index([redeemed_by], map: "idx_br_staff")
+}
+
+model kitchen_stations {
+  station_id Int     @id @default(autoincrement())
+  code       String  @unique(map: "uq_ks_code") @db.VarChar(30)
+  name       String  @db.VarChar(80)
+  outlet_id  Int?
+  is_active  Boolean @default(true)
+
+  dining_outlets  dining_outlets?   @relation(fields: [outlet_id], references: [outlet_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_ks_outlet")
+  menu_items      menu_items[]
+  kitchen_tickets kitchen_tickets[]
+
+  @@index([outlet_id], map: "idx_ks_outlet")
+}
+
+model kitchen_tickets {
+  ticket_id     Int          @id @default(autoincrement())
+  ticket_number String       @unique(map: "uq_kt_number") @db.VarChar(40)
+  order_id      Int
+  station_id    Int
+  priority      kds_priority @default(normal)
+  status        kds_status   @default(queued)
+  created_at    DateTime     @default(now()) @db.Timestamp(0)
+  started_at    DateTime?    @db.DateTime(0)
+  ready_at      DateTime?    @db.DateTime(0)
+  served_at     DateTime?    @db.DateTime(0)
+
+  dining_orders    dining_orders          @relation(fields: [order_id], references: [order_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_kt_order")
+  kitchen_stations kitchen_stations       @relation(fields: [station_id], references: [station_id], onUpdate: Restrict, map: "fk_kt_station")
+  items            kitchen_ticket_items[]
+
+  @@index([order_id], map: "idx_kt_order")
+  @@index([station_id, status], map: "idx_kt_station_status")
+}
+
+model kitchen_ticket_items {
+  ticket_item_id Int        @id @default(autoincrement())
+  ticket_id      Int
+  order_item_id  Int        @unique(map: "uq_kti_order_item")
+  status         kds_status @default(queued)
+  notes          String?    @db.VarChar(255)
+  started_at     DateTime?  @db.DateTime(0)
+  ready_at       DateTime?  @db.DateTime(0)
+
+  kitchen_tickets    kitchen_tickets    @relation(fields: [ticket_id], references: [ticket_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_kti_ticket")
+  dining_order_items dining_order_items @relation(fields: [order_item_id], references: [order_item_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_kti_oi")
+
+  @@index([ticket_id], map: "idx_kti_ticket")
+}
+
+// ─── Phase 21E: AP, Bank Reconciliation & Room Profitability ──────────────────
+
+enum vendor_bill_type {
+  invoice
+  credit_note
+}
+
+enum vendor_bill_status {
+  draft
+  approved
+  posted
+  partially_paid
+  paid
+  void
+}
+
+enum bank_statement_status {
+  imported
+  in_progress
+  reconciled
+}
+
+enum bank_match_status {
+  unmatched
+  matched
+  partially_matched
+  adjusted
+}
+
+enum allocation_basis_type {
+  per_occupied_night
+  equal_room_share
+  per_floor
+}
+
+model vendor_bills {
+  bill_id         Int                @id @default(autoincrement())
+  supplier_id     Int
+  bill_number     String             @db.VarChar(60)
+  bill_type       vendor_bill_type   @default(invoice)
+  po_id           Int?
+  grn_id          Int?
+  bill_date       DateTime           @db.Date
+  due_date        DateTime           @db.Date
+  subtotal        Decimal            @db.Decimal(12, 2)
+  tax_amount      Decimal            @default(0.00) @db.Decimal(12, 2)
+  total_amount    Decimal            @db.Decimal(12, 2)
+  paid_amount     Decimal            @default(0.00) @db.Decimal(12, 2)
+  status          vendor_bill_status @default(draft)
+  parent_bill_id  Int?
+  idempotency_key String             @unique(map: "uq_vb_idempotency") @db.VarChar(64)
+  notes           String?            @db.VarChar(255)
+  created_by      Int
+  approved_by     Int?
+  created_at      DateTime           @default(now()) @db.Timestamp(0)
+
+  suppliers     suppliers                    @relation(fields: [supplier_id], references: [supplier_id], onUpdate: Restrict, map: "fk_vb_sup")
+  staff_created staff                        @relation("BillCreatedBy", fields: [created_by], references: [staff_id], onUpdate: Restrict, map: "fk_vb_created")
+  staff_app     staff?                       @relation("BillApprovedBy", fields: [approved_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_vb_approved")
+  items         vendor_bill_items[]
+  allocations   vendor_payment_allocations[]
+
+  @@unique([supplier_id, bill_number], map: "uq_vb_sup_num")
+  @@index([due_date, status], map: "idx_vb_due_status")
+  @@index([created_by], map: "idx_vb_created")
+  @@index([approved_by], map: "idx_vb_approved")
+}
+
+model vendor_bill_items {
+  bill_item_id Int     @id @default(autoincrement())
+  bill_id      Int
+  grn_item_id  Int?
+  account_id   Int
+  description  String  @db.VarChar(255)
+  quantity     Decimal @db.Decimal(12, 3)
+  unit_cost    Decimal @db.Decimal(12, 4)
+  line_total   Decimal @db.Decimal(12, 2)
+
+  vendor_bills      vendor_bills      @relation(fields: [bill_id], references: [bill_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_vbi_bill")
+  chart_of_accounts chart_of_accounts @relation(fields: [account_id], references: [account_id], onUpdate: Restrict, map: "fk_vbi_acc")
+
+  @@index([bill_id], map: "idx_vbi_bill")
+  @@index([account_id], map: "idx_vbi_acc")
+}
+
+model vendor_payments {
+  vendor_payment_id Int             @id @default(autoincrement())
+  supplier_id       Int
+  payment_date      DateTime        @db.Date
+  amount            Decimal         @db.Decimal(12, 2)
+  method            payments_method
+  reference_no      String?         @db.VarChar(80)
+  idempotency_key   String          @unique(map: "uq_vp_idempotency") @db.VarChar(64)
+  paid_by           Int
+  created_at        DateTime        @default(now()) @db.Timestamp(0)
+
+  suppliers   suppliers                    @relation(fields: [supplier_id], references: [supplier_id], onUpdate: Restrict, map: "fk_vp_sup")
+  staff_paid  staff                        @relation("VendorPaidBy", fields: [paid_by], references: [staff_id], onUpdate: Restrict, map: "fk_vp_staff")
+  allocations vendor_payment_allocations[]
+
+  @@index([supplier_id], map: "idx_vp_sup")
+  @@index([paid_by], map: "idx_vp_staff")
+}
+
+model vendor_payment_allocations {
+  allocation_id     Int     @id @default(autoincrement())
+  vendor_payment_id Int
+  bill_id           Int
+  amount            Decimal @db.Decimal(12, 2)
+
+  vendor_payments vendor_payments @relation(fields: [vendor_payment_id], references: [vendor_payment_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_vpa_vp")
+  vendor_bills    vendor_bills    @relation(fields: [bill_id], references: [bill_id], onUpdate: Restrict, map: "fk_vpa_bill")
+
+  @@unique([vendor_payment_id, bill_id], map: "uq_vpa_vp_bill")
+  @@index([bill_id], map: "idx_vpa_bill")
+}
+
+model bank_accounts {
+  bank_account_id      Int      @id @default(autoincrement())
+  code                 String   @unique(map: "uq_ba_code") @db.VarChar(30)
+  name                 String   @db.VarChar(100)
+  account_number_last4 String   @db.VarChar(4)
+  gl_account_id        Int
+  currency             String   @default("PKR") @db.VarChar(10)
+  is_active            Boolean  @default(true)
+  created_at           DateTime @default(now()) @db.Timestamp(0)
+
+  chart_of_accounts chart_of_accounts @relation(fields: [gl_account_id], references: [account_id], onUpdate: Restrict, map: "fk_ba_gl")
+  statements        bank_statements[]
+
+  @@index([gl_account_id], map: "idx_ba_gl")
+}
+
+model bank_statements {
+  statement_id    Int                   @id @default(autoincrement())
+  bank_account_id Int
+  statement_date  DateTime              @db.Date
+  opening_balance Decimal               @db.Decimal(12, 2)
+  closing_balance Decimal               @db.Decimal(12, 2)
+  format          String                @default("csv") @db.VarChar(20)
+  import_hash     String                @unique(map: "uq_bs_hash") @db.VarChar(64)
+  status          bank_statement_status @default(imported)
+  imported_by     Int
+  reconciled_by   Int?
+  reconciled_at   DateTime?             @db.DateTime(0)
+  created_at      DateTime              @default(now()) @db.Timestamp(0)
+
+  bank_accounts    bank_accounts          @relation(fields: [bank_account_id], references: [bank_account_id], onUpdate: Restrict, map: "fk_bs_ba")
+  staff_imported   staff                  @relation("StmtImportedBy", fields: [imported_by], references: [staff_id], onUpdate: Restrict, map: "fk_bs_imp")
+  staff_reconciled staff?                 @relation("StmtReconciledBy", fields: [reconciled_by], references: [staff_id], onDelete: Restrict, onUpdate: Restrict, map: "fk_bs_rec")
+  lines            bank_statement_lines[]
+
+  @@index([bank_account_id], map: "idx_bs_ba")
+  @@index([imported_by], map: "idx_bs_imp")
+  @@index([reconciled_by], map: "idx_bs_rec")
+}
+
+model bank_statement_lines {
+  line_id                     Int               @id @default(autoincrement())
+  statement_id                Int
+  txn_date                    DateTime          @db.Date
+  description                 String            @db.VarChar(255)
+  reference_no                String?           @db.VarChar(80)
+  amount                      Decimal           @db.Decimal(12, 2)
+  external_txn_id             String?           @db.VarChar(80)
+  match_status                bank_match_status @default(unmatched)
+  matched_payment_id          Int?
+  matched_vendor_payment_id   Int?
+  matched_journal_entry_id    Int?
+  adjustment_journal_entry_id Int?
+
+  bank_statements bank_statements @relation(fields: [statement_id], references: [statement_id], onDelete: Cascade, onUpdate: Restrict, map: "fk_bsl_stmt")
+
+  @@unique([statement_id, external_txn_id], map: "uq_bsl_stmt_ext")
+  @@index([statement_id, match_status], map: "idx_bsl_status")
+}
+
+model room_direct_costs {
+  cost_id     Int      @id @default(autoincrement())
+  room_id     Int
+  stay_id     Int?
+  cost_date   DateTime @db.Date
+  source_type String   @db.VarChar(40)
+  source_id   Int?
+  description String   @db.VarChar(255)
+  amount      Decimal  @db.Decimal(12, 2)
+  created_by  Int
+  created_at  DateTime @default(now()) @db.Timestamp(0)
+
+  rooms rooms @relation(fields: [room_id], references: [room_id], onUpdate: Restrict, map: "fk_rdc_room")
+  staff staff @relation("RoomCostCreatedBy", fields: [created_by], references: [staff_id], onUpdate: Restrict, map: "fk_rdc_staff")
+
+  @@index([room_id, cost_date], map: "idx_rdc_room_date")
+  @@index([created_by], map: "idx_rdc_staff")
+}
+
+model cost_allocation_rules {
+  rule_id              Int                   @id @default(autoincrement())
+  code                 String                @unique(map: "uq_car_code") @db.VarChar(30)
+  name                 String                @db.VarChar(100)
+  cost_pool_account_id Int
+  allocation_basis     allocation_basis_type
+  is_active            Boolean               @default(true)
+
+  chart_of_accounts    chart_of_accounts      @relation(fields: [cost_pool_account_id], references: [account_id], onUpdate: Restrict, map: "fk_car_acc")
+  room_allocated_costs room_allocated_costs[]
+
+  @@index([cost_pool_account_id], map: "idx_car_acc")
+}
+
+model room_allocated_costs {
+  allocated_id     Int      @id @default(autoincrement())
+  period_id        Int
+  room_id          Int
+  rule_id          Int
+  allocated_amount Decimal  @db.Decimal(12, 2)
+  basis_units      Decimal  @db.Decimal(12, 4)
+  computed_at      DateTime @default(now()) @db.Timestamp(0)
+
+  accounting_periods    accounting_periods    @relation(fields: [period_id], references: [period_id], onUpdate: Restrict, map: "fk_rac_period")
+  rooms                 rooms                 @relation(fields: [room_id], references: [room_id], onUpdate: Restrict, map: "fk_rac_room")
+  cost_allocation_rules cost_allocation_rules @relation(fields: [rule_id], references: [rule_id], onUpdate: Restrict, map: "fk_rac_rule")
+
+  @@unique([period_id, room_id, rule_id], map: "uq_rac_period_room_rule")
+  @@index([room_id], map: "idx_rac_room")
+  @@index([rule_id], map: "idx_rac_rule")
 }
 
 enum services_category {

@@ -7,25 +7,6 @@ import {
   checkOutGuest,
 } from "@/app/actions/staff";
 import Link from "next/link";
-import {
-  BedDouble,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-  Wrench,
-  ShieldAlert,
-  Crown,
-  Info,
-  User,
-  Phone,
-  Mail,
-  Calendar,
-  LogOut,
-  PlusCircle,
-  Eye,
-  LogIn,
-  Clock,
-} from "lucide-react";
 
 interface ActiveStayGuest {
   reservation_id: number;
@@ -270,31 +251,31 @@ export default function RoomsClient({
   const getStatusBadge = (opStatus: string, baseStatus: string) => {
     const s = opStatus || baseStatus;
     if (s === "Available") {
-      return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+      return "bg-[#3F5E4D]/10 text-[#3F5E4D] border-[#3F5E4D]/35";
     }
     if (s === "Reserved") {
       return "bg-indigo-500/10 text-indigo-400 border-indigo-500/20";
     }
     if (s === "Occupied") {
-      return "bg-sky-500/10 text-sky-400 border-sky-500/20";
+      return "bg-[#14213D]/10 text-[#14213D] border-[#14213D]/30";
     }
     if (s.startsWith("Cleaning")) {
-      return "bg-violet-500/10 text-violet-400 border-violet-500/20";
+      return "bg-[#9A7B4F]/10 text-[#9A7B4F] border-[#9A7B4F]/30";
     }
     if (s.startsWith("Maintenance")) {
-      return "bg-red-500/10 text-red-400 border-red-500/20";
+      return "bg-[#8C3B2B]/10 text-[#8C3B2B] border-[#8C3B2B]/35";
     }
-    return "bg-slate-800 text-slate-300 border-slate-700";
+    return "bg-[#E6DFD1] text-[#1E1D1B] border-[#D6CEC0]";
   };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white flex items-center gap-3">
-          <BedDouble className="w-7 h-7 text-amber-500" />
+        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E1D1B] flex items-center gap-3">
+          
           Room Inventory &amp; Availability
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[#5C574F] mt-1">
           {isAdmin
             ? "Central hotel room inventory with real-time operational status and administrative override authority."
             : isReceptionist
@@ -307,8 +288,8 @@ export default function RoomsClient({
 
       {/* Role-specific Banner */}
       {isReceptionist && (
-        <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-300 flex items-center gap-2">
-          <Info className="w-4 h-4 shrink-0 text-sky-400" />
+        <div className="p-3.5 rounded-[4px] bg-[#14213D]/10 border border-[#14213D]/30 text-xs text-[#14213D] flex items-center gap-2">
+          
           <span>
             <strong>Front Desk Operational Rules:</strong> Rooms with confirmed bookings display <strong>Reserved</strong> until you check the guest in. Rooms already under Maintenance or Cleaning will dynamically disable duplicate requests.
           </span>
@@ -318,85 +299,80 @@ export default function RoomsClient({
       {/* Feedback Alert */}
       {feedbackMessage && (
         <div
-          className={`p-4 rounded-xl border text-sm flex items-center gap-3 ${
+          className={`p-4 rounded-[4px] border text-sm flex items-center gap-3 ${
             feedbackMessage.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-              : "bg-red-500/10 border-red-500/30 text-red-400"
+              ? "bg-[#3F5E4D]/10 border-[#3F5E4D]/35 text-[#3F5E4D]"
+              : "bg-[#8C3B2B]/10 border-[#8C3B2B]/35 text-[#8C3B2B]"
           }`}
         >
-          {feedbackMessage.type === "success" ? (
-            <CheckCircle2 className="w-5 h-5 shrink-0" />
-          ) : (
-            <AlertCircle className="w-5 h-5 shrink-0" />
-          )}
           <span>{feedbackMessage.text}</span>
         </div>
       )}
 
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-emerald-500/30">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+        <div className="p-4 rounded-[4px] bg-[#EFEAE0] border border-[#3F5E4D]/35">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3F5E4D]">
             Available Rooms
           </div>
-          <div className="text-2xl sm:text-3xl font-bold font-serif text-white mt-1">
+          <div className="text-2xl sm:text-3xl font-bold font-serif text-[#1E1D1B] mt-1">
             {rooms.filter((r) => (r.operational_status || r.status) === "Available").length}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Clean &amp; ready for guest</div>
+          <div className="text-[11px] text-[#5C574F] mt-0.5">Clean &amp; ready for guest</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-indigo-500/30">
+        <div className="p-4 rounded-[4px] bg-[#EFEAE0] border border-indigo-500/30">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-400">
             Reserved
           </div>
-          <div className="text-2xl sm:text-3xl font-bold font-serif text-white mt-1">
+          <div className="text-2xl sm:text-3xl font-bold font-serif text-[#1E1D1B] mt-1">
             {rooms.filter((r) => r.operational_status === "Reserved").length}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Awaiting guest check-in</div>
+          <div className="text-[11px] text-[#5C574F] mt-0.5">Awaiting guest check-in</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-sky-500/30">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+        <div className="p-4 rounded-[4px] bg-[#EFEAE0] border border-[#14213D]/30">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#14213D]">
             Occupied
           </div>
-          <div className="text-2xl sm:text-3xl font-bold font-serif text-white mt-1">
+          <div className="text-2xl sm:text-3xl font-bold font-serif text-[#1E1D1B] mt-1">
             {rooms.filter((r) => (r.operational_status || r.status) === "Occupied").length}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Active checked-in stay</div>
+          <div className="text-[11px] text-[#5C574F] mt-0.5">Active checked-in stay</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-violet-500/30">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-violet-400">
+        <div className="p-4 rounded-[4px] bg-[#EFEAE0] border border-[#9A7B4F]/30">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9A7B4F]">
             Cleaning Required
           </div>
-          <div className="text-2xl sm:text-3xl font-bold font-serif text-white mt-1">
+          <div className="text-2xl sm:text-3xl font-bold font-serif text-[#1E1D1B] mt-1">
             {rooms.filter((r) => r.is_under_cleaning).length}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Turnover queue</div>
+          <div className="text-[11px] text-[#5C574F] mt-0.5">Turnover queue</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-red-500/30 col-span-2 sm:col-span-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-red-400">
+        <div className="p-4 rounded-[4px] bg-[#EFEAE0] border border-[#8C3B2B]/35 col-span-2 sm:col-span-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8C3B2B]">
             Under Maintenance
           </div>
-          <div className="text-2xl sm:text-3xl font-bold font-serif text-white mt-1">
+          <div className="text-2xl sm:text-3xl font-bold font-serif text-[#1E1D1B] mt-1">
             {rooms.filter((r) => r.is_under_maintenance).length}
           </div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Repairs logged</div>
+          <div className="text-[11px] text-[#5C574F] mt-0.5">Repairs logged</div>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div className="p-4 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-[#5C574F] uppercase tracking-wider">
               Floor:
             </span>
             <select
               value={floorFilter}
               onChange={(e) => setFloorFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+              className="px-3 py-1.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-xs text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
             >
               <option value="all">All Floors</option>
               {floors.map((fl) => (
@@ -408,13 +384,13 @@ export default function RoomsClient({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-[#5C574F] uppercase tracking-wider">
               Status:
             </span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+              className="px-3 py-1.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-xs text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
             >
               <option value="all">All Statuses</option>
               <option value="available">Available</option>
@@ -426,9 +402,9 @@ export default function RoomsClient({
           </div>
         </div>
 
-        <div className="text-xs text-slate-400">
-          Showing <span className="text-white font-semibold">{filtered.length}</span> of{" "}
-          <span className="text-white font-semibold">{rooms.length}</span> rooms
+        <div className="text-xs text-[#5C574F]">
+          Showing <span className="text-[#1E1D1B] font-semibold">{filtered.length}</span> of{" "}
+          <span className="text-[#1E1D1B] font-semibold">{rooms.length}</span> rooms
         </div>
       </div>
 
@@ -446,21 +422,21 @@ export default function RoomsClient({
             <div
               key={room.room_id}
               onClick={() => handleOpenDetailModal(room)}
-              className={`p-5 rounded-2xl border transition group cursor-pointer flex flex-col justify-between ${
+              className={`p-5 rounded-[4px] border transition group cursor-pointer flex flex-col justify-between ${
                 isAvailable
-                  ? "bg-slate-900/90 border-emerald-500/30 hover:border-emerald-500/70"
+                  ? "bg-[#EFEAE0] border-[#3F5E4D]/35 hover:border-[#3F5E4D]/35"
                   : isReserved
-                  ? "bg-slate-900/90 border-indigo-500/30 hover:border-indigo-500/70"
+                  ? "bg-[#EFEAE0] border-indigo-500/30 hover:border-indigo-500/70"
                   : isOccupied
-                  ? "bg-slate-900/90 border-sky-500/30 hover:border-sky-500/70"
+                  ? "bg-[#EFEAE0] border-[#14213D]/30 hover:border-[#14213D]/30"
                   : isCleaning
-                  ? "bg-slate-900/90 border-violet-500/30 hover:border-violet-500/70"
-                  : "bg-slate-900/90 border-red-500/30 hover:border-red-500/70"
+                  ? "bg-[#EFEAE0] border-[#9A7B4F]/30 hover:border-[#9A7B4F]/30"
+                  : "bg-[#EFEAE0] border-[#8C3B2B]/35 hover:border-[#8C3B2B]/35"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="font-serif text-xl font-bold text-white group-hover:text-amber-400 transition">
+                  <span className="font-serif text-xl font-bold text-[#1E1D1B] group-hover:text-[#9A7B4F] transition">
                     Room {room.room_number}
                   </span>
                   <span
@@ -473,30 +449,30 @@ export default function RoomsClient({
                   </span>
                 </div>
 
-                <div className="mt-3 text-xs text-slate-400 space-y-1">
-                  <div>Type: <span className="text-slate-200 font-medium">{room.room_type}</span></div>
-                  <div>Floor: <span className="text-slate-200 font-medium">{room.floor}</span></div>
-                  <div>Base Rate: <span className="text-amber-400 font-mono font-medium">PKR {room.base_price.toLocaleString()}</span></div>
+                <div className="mt-3 text-xs text-[#5C574F] space-y-1">
+                  <div>Type: <span className="text-[#1E1D1B] font-medium">{room.room_type}</span></div>
+                  <div>Floor: <span className="text-[#1E1D1B] font-medium">{room.floor}</span></div>
+                  <div>Base Rate: <span className="text-[#9A7B4F] font-mono font-medium">PKR {room.base_price.toLocaleString()}</span></div>
 
                   {/* Reserved Snippet */}
                   {isReserved && room.active_stay_guest && (
-                    <div className="mt-2 pt-2 border-t border-slate-800 text-[11px] text-indigo-300 font-medium flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                    <div className="mt-2 pt-2 border-t border-[#D6CEC0] text-[11px] text-indigo-300 font-medium flex items-center gap-1.5">
+                      
                       <span className="truncate">Res: {room.active_stay_guest.guest_name}</span>
                     </div>
                   )}
 
                   {/* Occupied Guest Snippet */}
                   {isOccupied && room.active_stay_guest && (
-                    <div className="mt-2 pt-2 border-t border-slate-800 text-[11px] text-sky-300 font-medium flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <div className="mt-2 pt-2 border-t border-[#D6CEC0] text-[11px] text-[#14213D] font-medium flex items-center gap-1.5">
+                      
                       <span className="truncate">{room.active_stay_guest.guest_name}</span>
                     </div>
                   )}
 
                   {/* Notes snippet */}
                   {room.notes && (
-                    <div className="pt-2 text-[11px] text-amber-300/90 italic border-t border-slate-800 line-clamp-2">
+                    <div className="pt-2 text-[11px] text-[#9A7B4F]/90 italic border-t border-[#D6CEC0] line-clamp-2">
                       {room.notes}
                     </div>
                   )}
@@ -505,22 +481,22 @@ export default function RoomsClient({
 
               {/* Action Toolbar */}
               <div
-                className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between gap-2"
+                className="mt-5 pt-3 border-t border-[#D6CEC0] flex items-center justify-between gap-2"
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Conditional Room Request Button */}
                 {room.is_under_maintenance && room.is_under_cleaning ? (
-                  <span className="text-[10px] text-slate-500 italic px-2 py-1">
+                  <span className="text-[10px] text-[#5C574F] italic px-2 py-1">
                     Busy
                   </span>
                 ) : (
                   <button
                     onClick={() => handleOpenRequestModal(room)}
                     disabled={isPending}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-semibold transition cursor-pointer flex items-center gap-1"
+                    className="px-2.5 py-1.5 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] hover:text-[#1E1D1B] text-[11px] font-semibold transition cursor-pointer flex items-center gap-1"
                     title="Submit a guest complaint or room request (Cleaning or Maintenance)"
                   >
-                    <PlusCircle className="w-3 h-3 text-amber-500" />
+                    
                     Request
                   </button>
                 )}
@@ -529,19 +505,19 @@ export default function RoomsClient({
                   {isReserved && room.active_stay_guest && (
                     <Link
                       href={`/staff/dashboard/reservations?reservationId=${room.active_stay_guest.reservation_id}`}
-                      className="px-2 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 text-[11px] font-semibold transition flex items-center gap-1"
+                      className="px-2 py-1.5 rounded-[4px] bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 text-[11px] font-semibold transition flex items-center gap-1"
                       title="Check in this arriving reserved guest"
                     >
-                      <LogIn className="w-3 h-3" />
+                      
                       Check In
                     </Link>
                   )}
 
                   <button
                     onClick={() => handleOpenDetailModal(room)}
-                    className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white text-[11px] font-semibold transition cursor-pointer flex items-center gap-1"
+                    className="px-2 py-1.5 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#5C574F] hover:text-[#1E1D1B] text-[11px] font-semibold transition cursor-pointer flex items-center gap-1"
                   >
-                    <Eye className="w-3 h-3" />
+                    
                     Details
                   </button>
 
@@ -549,9 +525,9 @@ export default function RoomsClient({
                     <button
                       onClick={() => handleOpenOverride(room)}
                       disabled={isPending}
-                      className="px-2 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[11px] font-semibold transition cursor-pointer flex items-center gap-1"
+                      className="px-2 py-1.5 rounded-[4px] bg-[#8C3B2B]/10 hover:bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35 text-[11px] font-semibold transition cursor-pointer flex items-center gap-1"
                     >
-                      <Crown className="w-3 h-3" />
+                      
                       Override
                     </button>
                   )}
@@ -564,21 +540,21 @@ export default function RoomsClient({
 
       {/* Comprehensive Room Detail Modal */}
       {selectedRoomForDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-lg rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <div className="flex items-start justify-between border-b border-[#D6CEC0] pb-3">
               <div>
-                <h3 className="text-xl font-bold text-white font-serif flex items-center gap-2">
-                  <BedDouble className="w-5 h-5 text-amber-500" />
+                <h3 className="text-xl font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+                  
                   Room {selectedRoomForDetail.room_number} Details
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-[#5C574F] mt-0.5">
                   {selectedRoomForDetail.room_type} – Floor {selectedRoomForDetail.floor}
                 </p>
               </div>
               <button
                 onClick={() => setSelectedRoomForDetail(null)}
-                className="text-slate-400 hover:text-white text-base p-1 cursor-pointer"
+                className="text-[#5C574F] hover:text-[#1E1D1B] text-base p-1 cursor-pointer"
               >
                 ✕
               </button>
@@ -586,8 +562,8 @@ export default function RoomsClient({
 
             <div className="mt-4 space-y-3 text-xs">
               {/* Status Header */}
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
-                <span className="text-slate-400">Operational Status:</span>
+              <div className="flex items-center justify-between p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]">
+                <span className="text-[#5C574F]">Operational Status:</span>
                 <span
                   className={`text-xs font-bold uppercase px-3 py-1 rounded-full border ${getStatusBadge(
                     selectedRoomForDetail.operational_status || selectedRoomForDetail.status,
@@ -600,28 +576,28 @@ export default function RoomsClient({
 
               {/* Reserved Status Information */}
               {selectedRoomForDetail.operational_status === "Reserved" && selectedRoomForDetail.active_stay_guest && (
-                <div className="p-4 rounded-xl bg-slate-950 border border-indigo-500/30 space-y-2">
+                <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-indigo-500/30 space-y-2">
                   <div className="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5" />
+                    
                     Reserved – Awaiting Guest Arrival
                   </div>
-                  <div className="text-sm font-bold text-white">
+                  <div className="text-sm font-bold text-[#1E1D1B]">
                     {selectedRoomForDetail.active_stay_guest.guest_name}
                   </div>
-                  <div className="text-slate-400 flex items-center gap-1.5">
-                    <Phone className="w-3 h-3 text-slate-500" />
+                  <div className="text-[#5C574F] flex items-center gap-1.5">
+                    
                     {selectedRoomForDetail.active_stay_guest.guest_phone}
                   </div>
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-850">
                     <div>
-                      <span className="text-slate-500 block">Expected Arrival:</span>
-                      <span className="text-white font-medium">
+                      <span className="text-[#5C574F] block">Expected Arrival:</span>
+                      <span className="text-[#1E1D1B] font-medium">
                         {selectedRoomForDetail.active_stay_guest.check_in_date}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Scheduled Checkout:</span>
-                      <span className="text-amber-400 font-medium">
+                      <span className="text-[#5C574F] block">Scheduled Checkout:</span>
+                      <span className="text-[#9A7B4F] font-medium">
                         {selectedRoomForDetail.active_stay_guest.check_out_date}
                       </span>
                     </div>
@@ -631,9 +607,9 @@ export default function RoomsClient({
                     <div className="pt-2">
                       <Link
                         href={`/staff/dashboard/reservations?reservationId=${selectedRoomForDetail.active_stay_guest.reservation_id}`}
-                        className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 shadow-sm"
+                        className="w-full py-2 rounded-[4px] bg-indigo-600 hover:bg-indigo-700 text-[#1E1D1B] font-semibold text-xs transition flex items-center justify-center gap-1.5 "
                       >
-                        <LogIn className="w-3.5 h-3.5" />
+                        
                         Check In Reserved Guest
                       </Link>
                     </div>
@@ -643,28 +619,28 @@ export default function RoomsClient({
 
               {/* Occupied Guest Information */}
               {selectedRoomForDetail.operational_status === "Occupied" && selectedRoomForDetail.active_stay_guest && (
-                <div className="p-4 rounded-xl bg-slate-950 border border-sky-500/30 space-y-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5" />
+                <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#14213D]/30 space-y-2">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#14213D] flex items-center gap-1.5">
+                    
                     Currently In-House Guest
                   </div>
-                  <div className="text-sm font-bold text-white">
+                  <div className="text-sm font-bold text-[#1E1D1B]">
                     {selectedRoomForDetail.active_stay_guest.guest_name}
                   </div>
-                  <div className="text-slate-400 flex items-center gap-1.5">
-                    <Phone className="w-3 h-3 text-slate-500" />
+                  <div className="text-[#5C574F] flex items-center gap-1.5">
+                    
                     {selectedRoomForDetail.active_stay_guest.guest_phone}
                   </div>
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-850">
                     <div>
-                      <span className="text-slate-500 block">Check-in:</span>
-                      <span className="text-white font-medium">
+                      <span className="text-[#5C574F] block">Check-in:</span>
+                      <span className="text-[#1E1D1B] font-medium">
                         {selectedRoomForDetail.active_stay_guest.check_in_date}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Scheduled Checkout:</span>
-                      <span className="text-amber-400 font-medium">
+                      <span className="text-[#5C574F] block">Scheduled Checkout:</span>
+                      <span className="text-[#9A7B4F] font-medium">
                         {selectedRoomForDetail.active_stay_guest.check_out_date}
                       </span>
                     </div>
@@ -681,9 +657,9 @@ export default function RoomsClient({
                           )
                         }
                         disabled={isPending}
-                        className="w-full py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
+                        className="w-full py-2 rounded-[4px] bg-violet-600 hover:bg-violet-700 text-[#1E1D1B] font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 "
                       >
-                        <LogOut className="w-3.5 h-3.5" />
+                        
                         Check Out Guest from Room {selectedRoomForDetail.room_number}
                       </button>
                     </div>
@@ -693,16 +669,16 @@ export default function RoomsClient({
 
               {/* Cleaning Turnover Status */}
               {selectedRoomForDetail.is_under_cleaning && (
-                <div className="p-4 rounded-xl bg-slate-950 border border-violet-500/30 space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-violet-400 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />
+                <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#9A7B4F]/30 space-y-1.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#9A7B4F] flex items-center gap-1.5">
+                    
                     Turnover Cleaning in Progress
                   </div>
-                  <p className="text-slate-300">
+                  <p className="text-[#1E1D1B]">
                     Room is assigned for housekeeping turnover. Once cleaning is marked completed in Housekeeping, the room will automatically be verified and restored to Available.
                   </p>
                   {selectedRoomForDetail.active_cleaning?.notes && (
-                    <p className="text-slate-400 italic text-[11px] pt-1">
+                    <p className="text-[#5C574F] italic text-[11px] pt-1">
                       Notes: {selectedRoomForDetail.active_cleaning.notes}
                     </p>
                   )}
@@ -711,16 +687,16 @@ export default function RoomsClient({
 
               {/* Maintenance Status */}
               {selectedRoomForDetail.is_under_maintenance && (
-                <div className="p-4 rounded-xl bg-slate-950 border border-red-500/30 space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-1.5">
-                    <Wrench className="w-3.5 h-3.5" />
+                <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#8C3B2B]/35 space-y-1.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#8C3B2B] flex items-center gap-1.5">
+                    
                     Technical Defect / Out of Service
                   </div>
-                  <p className="text-slate-300">
+                  <p className="text-[#1E1D1B]">
                     Room is currently under maintenance. Technicians are addressing the issue.
                   </p>
                   {selectedRoomForDetail.notes && (
-                    <p className="text-amber-300 font-mono text-[11px] pt-1">
+                    <p className="text-[#9A7B4F] font-mono text-[11px] pt-1">
                       Issue: {selectedRoomForDetail.notes}
                     </p>
                   )}
@@ -729,12 +705,12 @@ export default function RoomsClient({
 
               {/* Available Ready Status */}
               {selectedRoomForDetail.operational_status === "Available" && (
-                <div className="p-4 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-1">
-                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#3F5E4D]/35 space-y-1">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#3F5E4D] flex items-center gap-1.5">
+                    
                     Clean &amp; Ready for Guests
                   </div>
-                  <p className="text-slate-300">
+                  <p className="text-[#1E1D1B]">
                     Room is fully inspected, sanitized, and ready for immediate walk-in or online guest check-in.
                   </p>
                 </div>
@@ -742,10 +718,10 @@ export default function RoomsClient({
             </div>
 
             {/* Modal Actions */}
-            <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between">
+            <div className="mt-6 pt-4 border-t border-[#D6CEC0] flex items-center justify-between">
               <button
                 onClick={() => setSelectedRoomForDetail(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
               >
                 Close
               </button>
@@ -758,9 +734,9 @@ export default function RoomsClient({
                       setSelectedRoomForDetail(null);
                       handleOpenRequestModal(r);
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] text-[#F7F4EE] text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
                   >
-                    <PlusCircle className="w-3.5 h-3.5" />
+                    
                     Log Request / Issue
                   </button>
                 )}
@@ -772,9 +748,9 @@ export default function RoomsClient({
                       setSelectedRoomForDetail(null);
                       handleOpenOverride(r);
                     }}
-                    className="px-3 py-2 rounded-xl bg-red-600/80 hover:bg-red-600 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1"
+                    className="px-3 py-2 rounded-[4px] bg-[#8C3B2B]/80 hover:bg-[#8C3B2B] text-[#F7F4EE] text-xs font-bold transition cursor-pointer flex items-center gap-1"
                   >
-                    <Crown className="w-3.5 h-3.5" />
+                    
                     Override Status
                   </button>
                 )}
@@ -786,68 +762,68 @@ export default function RoomsClient({
 
       {/* Simplified Guest Complaints & Room Requests Modal (Conditional Actions) */}
       {requestModalOpen && requestRoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
-              <PlusCircle className="w-5 h-5 text-amber-500" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-md rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+              
               Room Request – Room {requestRoom.room_number}
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#5C574F] mt-1">
               Select the applicable request category. Duplicate requests for active issues are restricted.
             </p>
 
             <form onSubmit={handleConfirmRequest} className="mt-4 space-y-4">
               {/* Dynamic Action Availability: Cleaning vs Maintenance */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                  Request Category <span className="text-amber-400">*</span>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2">
+                  Request Category <span className="text-[#9A7B4F]">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   {/* Cleaning Option */}
                   {requestRoom.is_under_cleaning ? (
-                    <div className="p-3 rounded-xl border border-slate-850 bg-slate-950/40 text-center opacity-60 cursor-not-allowed">
-                      <Sparkles className="w-5 h-5 mx-auto mb-1 text-slate-500" />
-                      <span className="text-xs text-slate-400 block font-medium">Cleaning</span>
-                      <span className="text-[10px] text-amber-400/90 block mt-0.5">
+                    <div className="p-3 rounded-[4px] border border-slate-850 bg-[#F7F4EE] text-center opacity-60 cursor-not-allowed">
+                      
+                      <span className="text-xs text-[#5C574F] block font-medium">Cleaning</span>
+                      <span className="text-[10px] text-[#9A7B4F]/90 block mt-0.5">
                         Already awaiting cleaning
                       </span>
                     </div>
                   ) : (
                     <div
                       onClick={() => setRequestType("cleaning")}
-                      className={`p-3 rounded-xl border text-center cursor-pointer transition ${
+                      className={`p-3 rounded-[4px] border text-center cursor-pointer transition ${
                         requestType === "cleaning"
-                          ? "bg-violet-500/10 border-violet-500 text-violet-400 font-bold"
-                          : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
+                          ? "bg-[#9A7B4F]/10 border-violet-500 text-[#9A7B4F] font-bold"
+                          : "bg-[#F7F4EE] border-[#D6CEC0] text-[#5C574F] hover:text-[#1E1D1B]"
                       }`}
                     >
-                      <Sparkles className="w-5 h-5 mx-auto mb-1 text-violet-400" />
+                      
                       <span className="text-xs">Cleaning</span>
-                      <span className="text-[10px] text-slate-500 block">Sent to Housekeeping</span>
+                      <span className="text-[10px] text-[#5C574F] block">Sent to Housekeeping</span>
                     </div>
                   )}
 
                   {/* Maintenance Option */}
                   {requestRoom.is_under_maintenance ? (
-                    <div className="p-3 rounded-xl border border-slate-850 bg-slate-950/40 text-center opacity-60 cursor-not-allowed">
-                      <Wrench className="w-5 h-5 mx-auto mb-1 text-slate-500" />
-                      <span className="text-xs text-slate-400 block font-medium">Maintenance</span>
-                      <span className="text-[10px] text-amber-400/90 block mt-0.5">
+                    <div className="p-3 rounded-[4px] border border-slate-850 bg-[#F7F4EE] text-center opacity-60 cursor-not-allowed">
+                      
+                      <span className="text-xs text-[#5C574F] block font-medium">Maintenance</span>
+                      <span className="text-[10px] text-[#9A7B4F]/90 block mt-0.5">
                         Already under maintenance
                       </span>
                     </div>
                   ) : (
                     <div
                       onClick={() => setRequestType("maintenance")}
-                      className={`p-3 rounded-xl border text-center cursor-pointer transition ${
+                      className={`p-3 rounded-[4px] border text-center cursor-pointer transition ${
                         requestType === "maintenance"
-                          ? "bg-red-500/10 border-red-500 text-red-400 font-bold"
-                          : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
+                          ? "bg-[#8C3B2B]/10 border-red-500 text-[#8C3B2B] font-bold"
+                          : "bg-[#F7F4EE] border-[#D6CEC0] text-[#5C574F] hover:text-[#1E1D1B]"
                       }`}
                     >
-                      <Wrench className="w-5 h-5 mx-auto mb-1 text-red-400" />
+                      
                       <span className="text-xs">Maintenance</span>
-                      <span className="text-[10px] text-slate-500 block">Sent to Maintenance</span>
+                      <span className="text-[10px] text-[#5C574F] block">Sent to Maintenance</span>
                     </div>
                   )}
                 </div>
@@ -855,7 +831,7 @@ export default function RoomsClient({
 
               {/* Comment field */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2">
                   Comment / Problem Description
                 </label>
                 <textarea
@@ -867,15 +843,15 @@ export default function RoomsClient({
                       : "e.g., Air conditioning not cooling properly / bathroom faucet leak..."
                   }
                   rows={3}
-                  className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-amber-500"
+                  className="w-full p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] placeholder:text-[#5C574F]/60 focus:outline-none focus:border-[#14213D]"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#D6CEC0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setRequestModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                  className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -886,7 +862,7 @@ export default function RoomsClient({
                     (requestType === "cleaning" && requestRoom.is_under_cleaning) ||
                     (requestType === "maintenance" && requestRoom.is_under_maintenance)
                   }
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] text-[#F7F4EE] text-xs font-bold transition cursor-pointer disabled:opacity-50"
                 >
                   {isPending ? "Submitting..." : "Submit Request"}
                 </button>
@@ -898,25 +874,25 @@ export default function RoomsClient({
 
       {/* Admin Override Modal */}
       {overrideModalOpen && selectedRoomId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-red-500/40 p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white font-serif flex items-center gap-2">
-              <Crown className="w-5 h-5 text-red-500" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
+          <div className="w-full max-w-md rounded-[4px] bg-[#EFEAE0] border border-[#8C3B2B]/35 p-6 ">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
+              
               Administrative Room Status Override
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#5C574F] mt-1">
               Override operational status when required. Turnover or maintenance tasks will be dispatched automatically.
             </p>
 
             <div className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2">
                   Target Operational Status
                 </label>
                 <select
                   value={overrideStatus}
                   onChange={(e) => setOverrideStatus(e.target.value as any)}
-                  className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-red-500"
+                  className="w-full p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-red-500"
                 >
                   <option value="available">Available (Inspected &amp; Ready)</option>
                   <option value="occupied">Occupied (Guest In-House)</option>
@@ -926,7 +902,7 @@ export default function RoomsClient({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2">
                   Override Justification / Audit Note
                 </label>
                 <textarea
@@ -934,15 +910,15 @@ export default function RoomsClient({
                   onChange={(e) => setOverrideReason(e.target.value)}
                   placeholder="e.g. VIP arrival prep, emergency maintenance release, or manual turnover audit."
                   rows={3}
-                  className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-red-500"
+                  className="w-full p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-red-500"
                 />
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+              <div className="pt-3 border-t border-[#D6CEC0] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setOverrideModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+                  className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] hover:bg-[#D6CEC0] text-[#1E1D1B] text-xs font-semibold transition cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -950,7 +926,7 @@ export default function RoomsClient({
                   type="button"
                   disabled={isPending}
                   onClick={handleConfirmOverride}
-                  className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-[4px] bg-[#8C3B2B] hover:bg-red-700 text-[#F7F4EE] text-xs font-bold transition cursor-pointer disabled:opacity-50"
                 >
                   {isPending ? "Overriding..." : "Confirm Status Override"}
                 </button>

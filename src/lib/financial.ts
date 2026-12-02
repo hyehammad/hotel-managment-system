@@ -5,6 +5,9 @@ export type DbInvoiceStatus = "paid" | "issued";
 
 export interface FinancialSummary {
   totalAmount: Prisma.Decimal;
+  settledPayments: Prisma.Decimal;
+  totalRefunded: Prisma.Decimal;
+  totalVoided: Prisma.Decimal;
   totalPaid: Prisma.Decimal;
   remainingBalance: Prisma.Decimal;
   creditBalance: Prisma.Decimal;
@@ -19,23 +22,38 @@ export interface FinancialSummary {
 
 /**
  * Pure Decimal-based calculation of financial totals, balances, and statuses.
- * Handles Scenarios A, B, C, D, E with zero floating-point precision loss.
- *
- * Scenario A: Total 10,000, Paid 10,000 -> PAID, Bal 0, Credit 0
- * Scenario B: Total 12,000, Paid 10,000 -> PARTIALLY PAID, Bal 2,000, Credit 0
- * Scenario C: Total 10,000, Paid 5,000  -> PARTIALLY PAID, Bal 5,000, Credit 0
- * Scenario D: Total 10,000, Paid 0      -> YET TO PAY, Bal 10,000, Credit 0
- * Scenario E: Total 10,000, Paid 12,000 -> PAID, Bal 0, Credit 2,000 (Excess preserved)
+ * Supports payment_type ('payment' | 'refund' | 'void') without double-counting:
+ * netPaid = settledPayments - refunds - voids
  */
 export function calculateFinancialSummary(
   totalAmountInput: Prisma.Decimal | number | string | null | undefined,
-  payments: Array<{ amount: Prisma.Decimal | number | string | null | undefined }> | null | undefined
+  payments:
+    | Array<{
+        amount: Prisma.Decimal | number | string | null | undefined;
+        payment_type?: string | null;
+      }>
+    | null
+    | undefined
 ): FinancialSummary {
   const totalAmount = new Prisma.Decimal(totalAmountInput ?? 0);
-  const totalPaid = (payments || []).reduce(
-    (sum, p) => sum.plus(new Prisma.Decimal(p?.amount ?? 0)),
-    new Prisma.Decimal(0)
-  );
+  let settledPayments = new Prisma.Decimal(0);
+  let totalRefunded = new Prisma.Decimal(0);
+  let totalVoided = new Prisma.Decimal(0);
+
+  for (const p of payments || []) {
+    const amt = new Prisma.Decimal(p?.amount ?? 0);
+    const pType = p?.payment_type ?? "payment";
+    if (pType === "refund") {
+      totalRefunded = totalRefunded.plus(amt);
+    } else if (pType === "void") {
+      totalVoided = totalVoided.plus(amt);
+    } else {
+      settledPayments = settledPayments.plus(amt);
+    }
+  }
+
+  const rawNet = settledPayments.minus(totalRefunded).minus(totalVoided);
+  const totalPaid = rawNet.lt(0) ? new Prisma.Decimal(0) : rawNet;
 
   const isFullySettled = totalAmount.gt(0) && totalPaid.gte(totalAmount);
   const remainingBalance = totalPaid.gte(totalAmount)
@@ -54,14 +72,13 @@ export function calculateFinancialSummary(
     paymentStatus = "YET TO PAY";
   }
 
-  // Database enum only supports "issued" and "paid".
-  // In MySQL:
-  // - "paid" when totalPaid >= totalAmount and totalAmount > 0
-  // - "issued" when totalPaid < totalAmount or totalAmount <= 0
   const dbStatus: DbInvoiceStatus = isFullySettled ? "paid" : "issued";
 
   return {
     totalAmount,
+    settledPayments,
+    totalRefunded,
+    totalVoided,
     totalPaid,
     remainingBalance,
     creditBalance,
@@ -205,7 +222,7 @@ export async function syncInvoiceStatus(
 
   const summary = calculateFinancialSummary(
     invoice.total_amount,
-    invoice.reservations.payments
+    invoice.reservations?.payments ?? []
   );
 
   if (invoice.status !== summary.dbStatus) {
