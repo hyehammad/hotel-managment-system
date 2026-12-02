@@ -119,7 +119,7 @@ export function RoomDiscoveryClient({
           {filteredRooms.map((rt) => (
             <article
               key={rt.room_type_id}
-              className="bg-[#EFEAE0] border border-[#D6CEC0] rounded-[4px] flex flex-col justify-between overflow-hidden"
+              className="relative bg-[#EFEAE0] border border-[#D6CEC0] hover:border-[#9A7B4F] rounded-[4px] flex flex-col justify-between overflow-hidden transition-colors"
             >
               {/* Architectural Room Photography */}
               <div className="relative aspect-[16/10] bg-[#E6DFD1] border-b border-[#D6CEC0] overflow-hidden">
@@ -185,13 +185,13 @@ export function RoomDiscoveryClient({
                   <div className="flex items-center gap-3">
                     <Link
                       href={`/rooms/${rt.room_type_id}`}
-                      className="px-4 py-2 text-xs uppercase tracking-[0.1em] font-medium bg-[#F7F4EE] text-[#1E1D1B] border border-[#D6CEC0] hover:bg-[#E6DFD1] rounded-[4px] transition-colors"
+                      className="after:absolute after:inset-0 px-4 py-2 text-xs uppercase tracking-[0.1em] font-medium bg-[#F7F4EE] text-[#1E1D1B] border border-[#D6CEC0] hover:bg-[#E6DFD1] rounded-[4px] transition-colors"
                     >
                       Suite Details
                     </Link>
                     <Link
                       href={`/rooms/${rt.room_type_id}/tour`}
-                      className="px-3.5 py-2 text-xs uppercase tracking-[0.1em] font-medium text-[#9A7B4F] hover:text-[#1E1D1B] border border-transparent hover:border-[#D6CEC0] rounded-[4px] transition-colors"
+                      className="relative z-10 px-3.5 py-2 text-xs uppercase tracking-[0.1em] font-medium text-[#7D623D] hover:text-[#1E1D1B] border border-transparent hover:border-[#D6CEC0] rounded-[4px] transition-colors"
                     >
                       360° Tour
                     </Link>
@@ -199,7 +199,7 @@ export function RoomDiscoveryClient({
 
                   <Link
                     href={`/book?type=${rt.room_type_id}`}
-                    className="px-5 py-2 text-xs uppercase tracking-[0.1em] font-medium bg-[#14213D] text-[#F7F4EE] hover:bg-[#1C2D52] rounded-[4px] transition-colors"
+                    className="relative z-10 px-5 py-2 text-xs uppercase tracking-[0.1em] font-medium bg-[#14213D] text-[#F7F4EE] hover:bg-[#1C2D52] rounded-[4px] transition-colors"
                   >
                     Reserve Stay
                   </Link>

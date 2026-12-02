@@ -16,7 +16,7 @@ interface GuestShellProps {
 }
 
 const GUEST_NAV_LINKS = [
-  { href: "/book", label: "Suites & Rooms" },
+  { href: "/rooms", label: "Suites & Rooms" },
   { href: "/lookup", label: "Reservations" },
   { href: "/staff/login", label: "Staff Portal" },
 ];
@@ -141,7 +141,7 @@ export function GuestShell({
           </div>
 
           <div className="flex flex-col sm:flex-row sm:justify-end gap-6 text-xs uppercase tracking-[0.1em] text-[#5C574F]">
-            <Link href="/book" className="hover:text-[#1E1D1B]">
+            <Link href="/rooms" className="hover:text-[#1E1D1B]">
               Suites & Rooms
             </Link>
             <Link href="/lookup" className="hover:text-[#1E1D1B]">
