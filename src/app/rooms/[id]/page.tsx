@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { GuestShell } from "@/components/layout/GuestShell";
 import { BrandBadge, BrandSurface } from "@/components/ui/BrandPrimitives";
-import { AURELMONT_CONTACT, formatPKR } from "@/lib/brand";
+import { AURELMONT_CONTACT, formatPKR, resolveRoomMediaSlug } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
 function slugifyRoomType(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  return resolveRoomMediaSlug(name);
 }
 
 export default async function RoomDetailPage({
@@ -95,29 +95,27 @@ export default async function RoomDetailPage({
 
         {/* Architectural Gallery Inventory */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 aspect-[16/10] bg-[#EFEAE0] border border-[#D6CEC0] rounded-[4px] flex flex-col items-center justify-center p-6 text-center">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-[#9A7B4F]">
-              Primary Residence Gallery
-            </p>
-            <p className="font-serif text-2xl text-[#1E1D1B] mt-2">
-              {roomType.name}
-            </p>
-            <p className="text-xs text-[#5C574F] mt-1">
-              Photography asset slot: <code>/public/media/rooms/{slug}/01.webp</code>
-            </p>
+          <div className="lg:col-span-2 aspect-[16/10] bg-[#EFEAE0] border border-[#D6CEC0] rounded-[4px] overflow-hidden">
+            <img
+              src={`/media/rooms/${slug}/01.webp`}
+              alt={`${roomType.name} — Main View`}
+              className="w-full h-full object-cover object-center"
+            />
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-1 gap-4">
-            <div className="aspect-[16/10] bg-[#E6DFD1] border border-[#D6CEC0] rounded-[4px] flex flex-col items-center justify-center p-4 text-center">
-              <p className="text-xs font-serif text-[#1E1D1B]">Interior Salon</p>
-              <p className="text-[11px] text-[#5C574F] mt-1">
-                <code>/media/rooms/{slug}/02.webp</code>
-              </p>
+            <div className="aspect-[16/10] bg-[#E6DFD1] border border-[#D6CEC0] rounded-[4px] overflow-hidden">
+              <img
+                src={`/media/rooms/${slug}/02.webp`}
+                alt={`${roomType.name} — Interior Salon`}
+                className="w-full h-full object-cover object-center"
+              />
             </div>
-            <div className="aspect-[16/10] bg-[#E6DFD1] border border-[#D6CEC0] rounded-[4px] flex flex-col items-center justify-center p-4 text-center">
-              <p className="text-xs font-serif text-[#1E1D1B]">Marble Bath &amp; Dressing</p>
-              <p className="text-[11px] text-[#5C574F] mt-1">
-                <code>/media/rooms/{slug}/03.webp</code>
-              </p>
+            <div className="aspect-[16/10] bg-[#E6DFD1] border border-[#D6CEC0] rounded-[4px] overflow-hidden">
+              <img
+                src={`/media/rooms/${slug}/03.webp`}
+                alt={`${roomType.name} — Suite Details`}
+                className="w-full h-full object-cover object-center"
+              />
             </div>
           </div>
         </div>

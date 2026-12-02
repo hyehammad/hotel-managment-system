@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { formatPKR } from "@/lib/brand";
+import { formatPKR, resolveRoomMediaSlug } from "@/lib/brand";
 import { BrandBadge, BrandEmptyState } from "@/components/ui/BrandPrimitives";
 
 export interface DiscoveryRoomType {
@@ -121,17 +121,13 @@ export function RoomDiscoveryClient({
               key={rt.room_type_id}
               className="bg-[#EFEAE0] border border-[#D6CEC0] rounded-[4px] flex flex-col justify-between overflow-hidden"
             >
-              {/* Architectural Media Slot (explicitly indicates pending still capture) */}
-              <div className="relative aspect-[16/10] bg-[#E6DFD1] border-b border-[#D6CEC0] flex flex-col items-center justify-center px-6 text-center">
-                <span className="text-[10px] uppercase tracking-[0.18em] text-[#9A7B4F] font-medium">
-                  Aurelmont Residence · {rt.bed_type || "Signature Suite"}
-                </span>
-                <p className="font-serif text-2xl text-[#1E1D1B] mt-2">
-                  {rt.name}
-                </p>
-                <p className="text-[11px] text-[#5C574F] mt-1">
-                  Architectural photography pending upload
-                </p>
+              {/* Architectural Room Photography */}
+              <div className="relative aspect-[16/10] bg-[#E6DFD1] border-b border-[#D6CEC0] overflow-hidden">
+                <img
+                  src={`/media/rooms/${resolveRoomMediaSlug(rt.name)}/01.webp`}
+                  alt={`${rt.name} — AURELMONT HOUSE`}
+                  className="w-full h-full object-cover object-center"
+                />
 
                 <div className="absolute top-4 right-4">
                   <BrandBadge

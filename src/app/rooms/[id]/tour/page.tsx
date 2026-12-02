@@ -6,16 +6,12 @@ import {
   PanoramaViewer360,
   type PanoramaViewpoint,
 } from "@/components/guest/PanoramaViewer360";
+import { resolveRoomMediaSlug } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
 function slugifyRoomType(name: string): string {
-  const lower = name.toLowerCase();
-  if (lower.includes("presidential")) return "presidential";
-  if (lower.includes("executive")) return "executive";
-  if (lower.includes("deluxe")) return "deluxe";
-  if (lower.includes("standard")) return "standard";
-  return lower.replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  return resolveRoomMediaSlug(name);
 }
 
 export default async function RoomTourPage({

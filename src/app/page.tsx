@@ -75,7 +75,7 @@ export default async function HomePage() {
               <div className="pt-3 flex flex-wrap items-center gap-4">
                 <Link
                   href="/book"
-                  className="px-6 py-3 text-xs uppercase tracking-[0.14em] font-medium bg-[#9A7B4F] text-[#F7F4EE] border border-[#9A7B4F] hover:bg-[#866A42] rounded-[4px] transition-colors"
+                  className="px-6 py-3 text-xs uppercase tracking-[0.14em] font-medium bg-[#7D623D] text-[#F7F4EE] border border-[#7D623D] hover:bg-[#695132] rounded-[4px] transition-colors"
                 >
                   Check Availability &amp; Book
                 </Link>

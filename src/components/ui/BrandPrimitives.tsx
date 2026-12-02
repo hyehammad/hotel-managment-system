@@ -51,7 +51,7 @@ export function BrandButton({
     secondary:
       "bg-[#EFEAE0] text-[#1E1D1B] border-[#D6CEC0] hover:bg-[#E6DFD1]",
     bronze:
-      "bg-[#9A7B4F] text-[#F7F4EE] border-[#9A7B4F] hover:bg-[#866A42]",
+      "bg-[#7D623D] text-[#F7F4EE] border-[#7D623D] hover:bg-[#695132]",
     ghost:
       "bg-transparent text-[#1E1D1B] border-transparent hover:border-[#D6CEC0] hover:bg-[#EFEAE0]",
   };

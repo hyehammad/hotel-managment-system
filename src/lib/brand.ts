@@ -115,6 +115,20 @@ export interface MediaAssetSpec {
   notes: string;
 }
 
+export type RoomMediaSlug = "standard" | "deluxe" | "executive" | "presidential";
+
+/**
+ * Maps database room_type names (including legacy Single/Double/Deluxe/Suite)
+ * to the verified media asset directories under public/media/{rooms,tours}/.
+ */
+export function resolveRoomMediaSlug(roomTypeName: string): RoomMediaSlug {
+  const lower = roomTypeName.toLowerCase();
+  if (lower.includes("presidential")) return "presidential";
+  if (lower.includes("executive") || lower.includes("suite")) return "executive";
+  if (lower.includes("deluxe") || lower.includes("double")) return "deluxe";
+  return "standard";
+}
+
 export const MEDIA_INVENTORY: readonly MediaAssetSpec[] = [
   {
     id: "crest-reference",
