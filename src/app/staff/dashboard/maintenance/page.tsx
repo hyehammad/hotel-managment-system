@@ -14,10 +14,9 @@ export default async function StaffMaintenancePage({
   if (!session) redirect("/staff/login");
 
   const roleLower = session.role_name.toLowerCase();
-  if (roleLower === "receptionist") {
-    redirect("/staff/dashboard/reservations");
-  } else if (roleLower === "housekeeping") {
-    redirect("/staff/dashboard/housekeeping");
+  const ALLOWED_ROLES = ["admin", "manager", "maintenance"];
+  if (!ALLOWED_ROLES.includes(roleLower)) {
+    redirect("/staff/dashboard");
   }
 
   const params = searchParams ? await searchParams : {};

@@ -262,7 +262,7 @@ export default function BookingClient({
               </div>
               <div>
                 <dt className="text-[#5C574F]">Estimated Total</dt>
-                <dd className="text-sm font-medium text-[#9A7B4F] mt-0.5">
+                <dd className="text-sm font-medium text-[#745A36] mt-0.5">
                   {formatPKR(bookingResult.estimatedTotal || 0)}
                 </dd>
               </div>
@@ -303,7 +303,7 @@ export default function BookingClient({
   return (
     <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-10 sm:py-14 space-y-8">
       <div className="border-b border-[#D6CEC0] pb-6 space-y-2">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-[#9A7B4F] font-medium">
+        <p className="text-[11px] uppercase tracking-[0.18em] text-[#745A36] font-medium">
           Direct Residence Booking
         </p>
         <h1 className="font-serif text-3xl sm:text-4xl text-[#1E1D1B]">
@@ -626,7 +626,7 @@ export default function BookingClient({
             </div>
             <div className="flex justify-between pt-3 border-t border-[#D6CEC0] text-sm">
               <dt className="font-medium text-[#1E1D1B]">Estimated Total</dt>
-              <dd className="font-serif text-xl text-[#9A7B4F]">
+              <dd className="font-serif text-xl text-[#745A36]">
                 {formatPKR(estimatedTotal)}
               </dd>
             </div>

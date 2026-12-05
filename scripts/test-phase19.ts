@@ -198,7 +198,7 @@ assert(notif1.read === false, "New notification has read = false");
 assert(notif1.resolved !== true, "New notification has resolved !== true");
 
 // 4.2 Mark notification as read (User acknowledgment, NOT resolution)
-markNotificationAsRead(notif1.id);
+markNotificationAsRead(notif1.id, notif1.role);
 assert(notif1.read === true, "User acknowledgment sets read = true");
 assert(notif1.resolved !== true, "User acknowledgment keeps resolved !== true (Operational state preserved)");
 

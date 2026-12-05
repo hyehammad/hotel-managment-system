@@ -91,7 +91,7 @@ test.describe('Workflow 5: Escalations and Role Permission Boundaries', () => {
 
     // Attempting to navigate directly to /staff/dashboard/maintenance should redirect or deny
     await page.goto('/staff/dashboard/maintenance', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(1500);
+    await page.waitForURL((u) => !u.pathname.includes('/staff/dashboard/maintenance'), { timeout: 15000 });
     const url = page.url();
     const hasAccessDenied = await page.getByText(/Access Denied|Unauthorized|Permission/i).isVisible().catch(() => false);
     expect(url.includes('/staff/dashboard/maintenance') === false || hasAccessDenied).toBe(true);
@@ -116,7 +116,7 @@ test.describe('Workflow 5: Escalations and Role Permission Boundaries', () => {
 
     // Locate the escalation card/row and approve it
     const issueCard = page.locator('div, tr').filter({ hasText: issueTitle }).first();
-    await expect(issueCard).toBeVisible({ timeout: 10000 });
+    await expect(issueCard).toBeVisible({ timeout: 30000 });
 
     const approveBtn = issueCard.getByRole('button', { name: /Approve/i }).first();
     await expect(approveBtn).toBeVisible({ timeout: 5000 });

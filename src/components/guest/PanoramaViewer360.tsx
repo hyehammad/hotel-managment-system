@@ -261,7 +261,7 @@ export function PanoramaViewer360({
       {/* Top Bar */}
       <div className="px-5 py-4 bg-[#14213D] border-b border-[#9A7B4F]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[#F7F4EE]">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.18em] text-[#9A7B4F]">
+          <p className="text-[10px] uppercase tracking-[0.18em] text-[#745A36]">
             Atelier Aurelmont · 360° Spatial Tour
           </p>
           <h1 className="font-serif text-xl sm:text-2xl">
@@ -318,7 +318,7 @@ export function PanoramaViewer360({
         {status === "missing" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#EFEAE0] text-[#1E1D1B] p-8 text-center">
             <div className="max-w-lg space-y-3 border border-[#D6CEC0] bg-[#F7F4EE] p-6 rounded-[4px]">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7B4F] font-medium">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#745A36] font-medium">
                 Equirectangular Panorama Asset Required
               </p>
               <h2 className="font-serif text-2xl text-[#1E1D1B]">

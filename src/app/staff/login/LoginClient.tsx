@@ -27,7 +27,7 @@ export default function LoginClient() {
               <span className="font-serif text-2xl tracking-[0.14em] uppercase text-[#1E1D1B] block">
                 {AURELMONT_BRAND.name}
               </span>
-              <span className="text-[10px] uppercase tracking-[0.2em] text-[#9A7B4F] font-medium block mt-0.5">
+              <span className="text-[10px] uppercase tracking-[0.2em] text-[#745A36] font-medium block mt-0.5">
                 Operations &amp; Management Portal
               </span>
             </div>

@@ -190,41 +190,45 @@ export async function isSameMaintenanceIssue(newIssue: string, existingNote: str
 // ─── Dashboard Overview Stats ───────────────────────────────────────────────
 
 export async function getDashboardStats() {
-  await requireStaff();
+  await requireRole(["Admin", "Manager"]);
 
-  const [
-    totalRooms,
-    cleaningRooms,
-    maintenanceRooms,
-    totalReservations,
-    pendingReservations,
-    confirmedReservations,
-    activeStays,
-    pendingHousekeeping,
-    pendingMaintenance,
-    totalStaff,
-  ] = await Promise.all([
-    prisma.rooms.count(),
-    prisma.rooms.count({ where: { status: "cleaning" } }),
-    prisma.rooms.count({ where: { status: "maintenance" } }),
-    prisma.reservations.count(),
-    prisma.reservations.count({ where: { status: "pending" } }),
-    prisma.reservations.count({ where: { status: "confirmed" } }),
-    prisma.stays.count({ where: { actual_check_out: null } }),
-    prisma.housekeeping_tasks.count({
-      where: {
-        status: "pending",
-        NOT: { notes: { startsWith: "[MAINTENANCE]" } },
-      },
-    }),
-    prisma.housekeeping_tasks.count({
-      where: {
-        status: "pending",
-        notes: { startsWith: "[MAINTENANCE]" },
-      },
-    }),
-    prisma.staff.count({ where: { is_active: true } }),
-  ]);
+  const [row] = await prisma.$queryRaw<
+    Array<{
+      totalRooms: bigint | number;
+      cleaningRooms: bigint | number;
+      maintenanceRooms: bigint | number;
+      totalReservations: bigint | number;
+      pendingReservations: bigint | number;
+      confirmedReservations: bigint | number;
+      activeStays: bigint | number;
+      pendingHousekeeping: bigint | number;
+      pendingMaintenance: bigint | number;
+      totalStaff: bigint | number;
+    }>
+  >`
+    SELECT
+      (SELECT COUNT(*) FROM rooms) AS totalRooms,
+      (SELECT COUNT(*) FROM rooms WHERE status = 'cleaning') AS cleaningRooms,
+      (SELECT COUNT(*) FROM rooms WHERE status = 'maintenance') AS maintenanceRooms,
+      (SELECT COUNT(*) FROM reservations) AS totalReservations,
+      (SELECT COUNT(*) FROM reservations WHERE status = 'pending') AS pendingReservations,
+      (SELECT COUNT(*) FROM reservations WHERE status = 'confirmed') AS confirmedReservations,
+      (SELECT COUNT(*) FROM stays WHERE actual_check_out IS NULL) AS activeStays,
+      (SELECT COUNT(*) FROM housekeeping_tasks WHERE status = 'pending' AND (notes IS NULL OR notes NOT LIKE '[MAINTENANCE]%')) AS pendingHousekeeping,
+      (SELECT COUNT(*) FROM housekeeping_tasks WHERE status = 'pending' AND notes LIKE '[MAINTENANCE]%') AS pendingMaintenance,
+      (SELECT COUNT(*) FROM staff WHERE is_active = 1) AS totalStaff
+  `;
+
+  const totalRooms = Number(row?.totalRooms ?? 0);
+  const cleaningRooms = Number(row?.cleaningRooms ?? 0);
+  const maintenanceRooms = Number(row?.maintenanceRooms ?? 0);
+  const totalReservations = Number(row?.totalReservations ?? 0);
+  const pendingReservations = Number(row?.pendingReservations ?? 0);
+  const confirmedReservations = Number(row?.confirmedReservations ?? 0);
+  const activeStays = Number(row?.activeStays ?? 0);
+  const pendingHousekeeping = Number(row?.pendingHousekeeping ?? 0);
+  const pendingMaintenance = Number(row?.pendingMaintenance ?? 0);
+  const totalStaff = Number(row?.totalStaff ?? 0);
 
   const occupiedRooms = activeStays;
   const availableRooms = Math.max(0, totalRooms - occupiedRooms - cleaningRooms - maintenanceRooms);
@@ -479,6 +483,10 @@ export async function checkInGuest(reservationId: number, roomId?: number) {
       return { success: false, error: "Reservation not found." };
     }
 
+    if (reservation.status === "cancelled") {
+      return { success: false, error: "Cannot record payment for a cancelled reservation." };
+    }
+
     if (reservation.status !== "confirmed" && reservation.status !== "pending") {
       return {
         success: false,
@@ -529,9 +537,29 @@ export async function checkInGuest(reservationId: number, roomId?: number) {
       };
     }
 
-    // Execute atomic check-in transaction with extended 30s timeout
+    // Execute atomic check-in transaction with row-level lock on room
     await prisma.$transaction(
       async (tx) => {
+        const lockedRooms = await tx.$queryRaw<Array<{ status: string }>>`
+          SELECT status FROM rooms WHERE room_id = ${room.room_id} FOR UPDATE
+        `;
+        const currentRoomStatus = lockedRooms[0]?.status;
+        if (currentRoomStatus !== "available") {
+          throw new Error(
+            `Room ${room.room_number} is currently '${currentRoomStatus ?? "unknown"}'. Only 'available' (clean & inspected) rooms can be checked into.`
+          );
+        }
+
+        const concurrentActiveStay = await tx.stays.findFirst({
+          where: {
+            actual_check_out: null,
+            reservation_rooms: { room_id: room.room_id },
+          },
+        });
+        if (concurrentActiveStay) {
+          throw new Error(`Room ${room.room_number} currently has another active guest checked in.`);
+        }
+
         // 1. Create stays record for this specific room
         await tx.stays.create({
           data: {
@@ -615,6 +643,10 @@ export async function checkOutGuest(reservationId: number, roomId?: number) {
       return { success: false, error: "Reservation not found." };
     }
 
+    if (reservation.status === "cancelled") {
+      return { success: false, error: "Cannot record payment for a cancelled reservation." };
+    }
+
     // Find target room assignment with active stay
     const targetRr = roomId
       ? reservation.reservation_rooms.find((r) => r.room_id === roomId && r.stays && r.stays.actual_check_out === null)
@@ -633,14 +665,17 @@ export async function checkOutGuest(reservationId: number, roomId?: number) {
     // Execute atomic check-out transaction with extended 30s timeout
     await prisma.$transaction(
       async (tx) => {
-        // 1. Close active stay
-        await tx.stays.update({
-          where: { stay_id: stay.stay_id },
+        // 1. Atomically close active stay (prevents concurrent double check-out)
+        const closed = await tx.stays.updateMany({
+          where: { stay_id: stay.stay_id, actual_check_out: null },
           data: {
             actual_check_out: now,
             checked_out_by: session.staff_id,
           },
         });
+        if (closed.count === 0) {
+          throw new Error("This stay has already been checked out.");
+        }
 
         // 2. Set room to cleaning
         await tx.rooms.update({
@@ -826,6 +861,10 @@ export async function recordReservationPayment(
 
     if (!reservation) {
       return { success: false, error: "Reservation not found." };
+    }
+
+    if (reservation.status === "cancelled") {
+      return { success: false, error: "Cannot record payment for a cancelled reservation." };
     }
 
     const primaryRr = reservation.reservation_rooms[0];
@@ -1101,7 +1140,10 @@ export async function cancelReservation(reservationId: number, reason: string) {
 // ─── Room Inventory & Status ─────────────────────────────────────────────────
 
 export async function getStaffRooms() {
-  await requireStaff();
+  const session = await requireStaff();
+  const canViewGuestPii = ["admin", "manager", "receptionist"].includes(
+    session.role_name.toLowerCase()
+  );
 
   const rooms = await prisma.rooms.findMany({
     include: {
@@ -1110,25 +1152,29 @@ export async function getStaffRooms() {
         orderBy: { created_at: "desc" },
         take: 5,
       },
-      reservation_rooms: {
-        where: {
-          reservations: {
-            status: { in: ["checked_in", "confirmed"] },
-          },
-        },
-        include: {
-          reservations: {
-            include: {
-              guests: true,
+      ...(canViewGuestPii
+        ? {
+            reservation_rooms: {
+              where: {
+                reservations: {
+                  status: { in: ["checked_in", "confirmed"] },
+                },
+              },
+              include: {
+                reservations: {
+                  include: {
+                    guests: true,
+                  },
+                },
+                stays: true,
+              },
+              orderBy: {
+                reservation_room_id: "desc",
+              },
+              take: 1,
             },
-          },
-          stays: true,
-        },
-        orderBy: {
-          reservation_room_id: "desc",
-        },
-        take: 1,
-      },
+          }
+        : {}),
     },
     orderBy: {
       room_number: "asc",
@@ -1143,7 +1189,7 @@ export async function getStaffRooms() {
       (t) => !t.notes?.startsWith("[MAINTENANCE]") && t.status !== "done"
     );
 
-    const activeRr = r.reservation_rooms[0];
+    const activeRr: any = canViewGuestPii && "reservation_rooms" in r ? (r as any).reservation_rooms?.[0] : undefined;
     const activeRes = activeRr?.reservations;
     const activeStay = activeRr?.stays;
 
@@ -1187,8 +1233,9 @@ export async function getStaffRooms() {
             notes: activeMaintenanceTask.notes,
           }
         : null,
-      active_stay_guest: activeRes
-        ? {
+      active_stay_guest:
+        canViewGuestPii && activeRes
+          ? {
             reservation_id: activeRes.reservation_id,
             booking_reference: `RES-${String(activeRes.reservation_id).padStart(4, "0")}`,
             guest_name: `${activeRes.guests.first_name} ${activeRes.guests.last_name}`,
@@ -1488,61 +1535,62 @@ export async function getHousekeepingDashboardData() {
 
   // 1. Auto-synchronize all rooms currently in 'cleaning' status:
   // Ensure every room requiring cleaning has an active task in housekeeping_tasks
-  const roomsAwaitingCleaning = await prisma.rooms.findMany({
-    where: { status: "cleaning" },
-    include: { room_types: true },
-    orderBy: { room_number: "asc" },
-  });
-
-  const existingActiveTasks = await prisma.housekeeping_tasks.findMany({
-    where: {
-      NOT: { notes: { startsWith: "[MAINTENANCE]" } },
-      status: { in: ["pending", "in_progress"] },
-    },
-  });
+  const [roomsAwaitingCleaning, existingActiveTasks] = await Promise.all([
+    prisma.rooms.findMany({
+      where: { status: "cleaning" },
+      include: { room_types: true },
+      orderBy: { room_number: "asc" },
+    }),
+    prisma.housekeeping_tasks.findMany({
+      where: {
+        NOT: { notes: { startsWith: "[MAINTENANCE]" } },
+        status: { in: ["pending", "in_progress"] },
+      },
+    }),
+  ]);
 
   const roomsWithActiveCleaning = new Set(existingActiveTasks.map((t) => t.room_id));
+  const missingCleaningTasks = roomsAwaitingCleaning
+    .filter((r) => !roomsWithActiveCleaning.has(r.room_id))
+    .map((r) => ({
+      room_id: r.room_id,
+      status: "pending" as const,
+      notes: r.notes || `Turnover cleaning required for Room ${r.room_number}. Linen replacement and sanitization.`,
+    }));
 
-  for (const r of roomsAwaitingCleaning) {
-    if (!roomsWithActiveCleaning.has(r.room_id)) {
-      await prisma.housekeeping_tasks.create({
-        data: {
-          room_id: r.room_id,
-          status: "pending",
-          notes: r.notes || `Turnover cleaning required for Room ${r.room_number}. Linen replacement and sanitization.`,
-        },
-      });
-    }
+  if (missingCleaningTasks.length > 0) {
+    await prisma.housekeeping_tasks.createMany({ data: missingCleaningTasks });
   }
 
-  // 2. Fetch all cleaning tasks
-  const allTasks = await prisma.housekeeping_tasks.findMany({
-    where: {
-      NOT: { notes: { startsWith: "[MAINTENANCE]" } },
-    },
-    include: {
-      rooms: {
-        include: { room_types: true },
+  // 2. Fetch all cleaning tasks and rooms awaiting maintenance in parallel
+  const [allTasks, roomsWaitingForMaintenance] = await Promise.all([
+    prisma.housekeeping_tasks.findMany({
+      where: {
+        NOT: { notes: { startsWith: "[MAINTENANCE]" } },
       },
-      staff: {
-        select: { staff_id: true, first_name: true, last_name: true },
+      include: {
+        rooms: {
+          include: { room_types: true },
+        },
+        staff: {
+          select: { staff_id: true, first_name: true, last_name: true },
+        },
       },
-    },
-    orderBy: { created_at: "desc" },
-    take: 100,
-  });
+      orderBy: { created_at: "desc" },
+      take: 100,
+    }),
+    prisma.rooms.findMany({
+      where: { status: "maintenance" },
+      include: { room_types: true },
+      orderBy: { room_number: "asc" },
+    }),
+  ]);
 
   const pendingTasks = allTasks.filter(
     (t) => t.status === "pending" && t.rooms?.status !== "maintenance"
   );
   const inProgressTasks = allTasks.filter((t) => t.status === "in_progress");
   const completedTasks = allTasks.filter((t) => t.status === "done");
-
-  const roomsWaitingForMaintenance = await prisma.rooms.findMany({
-    where: { status: "maintenance" },
-    include: { room_types: true },
-    orderBy: { room_number: "asc" },
-  });
 
   const notifications = getNotificationsForRole("housekeeping");
 
@@ -1645,31 +1693,38 @@ export async function completeCleaningTask(taskId: number) {
 
   if (!task) return { success: false, error: "Task not found." };
 
-  await prisma.housekeeping_tasks.update({
-    where: { task_id: taskId },
-    data: {
-      status: "done",
-      completed_at: new Date(),
-      assigned_to: session.staff_id,
-    },
+  const hasUnresolvedMaintenance = task.rooms.housekeeping_tasks.length > 0;
+
+  const completed = await prisma.$transaction(async (tx) => {
+    const updated = await tx.housekeeping_tasks.updateMany({
+      where: { task_id: taskId, status: { not: "done" } },
+      data: {
+        status: "done",
+        completed_at: new Date(),
+        assigned_to: session.staff_id,
+      },
+    });
+    if (updated.count === 0) {
+      return false;
+    }
+
+    if (!hasUnresolvedMaintenance && task.rooms.status !== "occupied") {
+      await tx.rooms.update({
+        where: { room_id: task.room_id },
+        data: { status: "available" },
+      });
+    }
+    return true;
   });
+
+  if (!completed) {
+    return { success: false, error: "Cleaning task is already completed." };
+  }
 
   // Dismiss stale cleaning/checkout notifications for this task and room
   dismissNotificationsForTask(taskId);
   if (task.rooms?.room_number) {
     dismissNotificationsForRoom(task.rooms.room_number, ["cleaning", "checkout"]);
-  }
-
-  // Recalculate room availability:
-  // If unresolved maintenance exists, room stays 'maintenance'.
-  // Otherwise, if no issues, room becomes 'available'!
-  const hasUnresolvedMaintenance = task.rooms.housekeeping_tasks.length > 0;
-
-  if (!hasUnresolvedMaintenance) {
-    await prisma.rooms.update({
-      where: { room_id: task.room_id },
-      data: { status: "available" },
-    });
   }
 
   logActivity(
@@ -1861,7 +1916,13 @@ export async function reportMaintenanceIssue(
   issueDescription: string,
   severity: "low" | "medium" | "urgent" = "medium"
 ) {
-  const session = await requireStaff();
+  const session = await requireRole([
+    "Admin",
+    "Manager",
+    "Receptionist",
+    "Housekeeping",
+    "Maintenance",
+  ]);
 
   if (!issueDescription || issueDescription.trim().length < 3) {
     return { success: false, error: "Please enter a valid description of the maintenance issue." };
@@ -2002,16 +2063,67 @@ export async function completeMaintenanceTask(
     const cleanResNotes = resolutionNotes.trim() || "Repaired and verified.";
     const updatedNotes = `${task.notes || ""} | RESOLVED: ${cleanResNotes}`.slice(0, 255);
 
-    // 1. Mark task completed in MySQL
-    await prisma.housekeeping_tasks.update({
-      where: { task_id: taskId },
-      data: {
-        status: "done",
-        completed_at: new Date(),
-        assigned_to: session.staff_id,
-        notes: updatedNotes,
-      },
+    // Atomically mark task completed, recalculate room status, and dispatch post-repair cleaning
+    const txOutcome = await prisma.$transaction(async (tx) => {
+      const updated = await tx.housekeeping_tasks.updateMany({
+        where: { task_id: taskId, status: { not: "done" } },
+        data: {
+          status: "done",
+          completed_at: new Date(),
+          assigned_to: session.staff_id,
+          notes: updatedNotes,
+        },
+      });
+      if (updated.count === 0) {
+        return { alreadyDone: true as const, newStatus: task.rooms.status as "available" | "cleaning" | "maintenance", dispatchedCleaning: false };
+      }
+
+      const otherActiveTasks = await tx.housekeeping_tasks.findMany({
+        where: {
+          room_id: task.room_id,
+          task_id: { not: taskId },
+          status: { not: "done" },
+        },
+      });
+
+      const otherMaintenance = otherActiveTasks.filter((t) => t.notes?.startsWith("[MAINTENANCE]"));
+      const otherCleaning = otherActiveTasks.filter((t) => !t.notes?.startsWith("[MAINTENANCE]"));
+
+      let nextStatus: "available" | "cleaning" | "maintenance" = "available";
+      let dispatchedCleaning = false;
+
+      if (otherMaintenance.length > 0) {
+        nextStatus = "maintenance";
+      } else if (otherCleaning.length > 0) {
+        nextStatus = "cleaning";
+      } else if (requestCleaningAfterRepair) {
+        await tx.housekeeping_tasks.create({
+          data: {
+            room_id: task.room_id,
+            status: "pending",
+            notes: `Post-repair cleaning turnover for Room ${task.rooms.room_number}. Clean debris, dust, and sanitize following completed repair.`,
+          },
+        });
+        nextStatus = "cleaning";
+        dispatchedCleaning = true;
+      }
+
+      await tx.rooms.update({
+        where: { room_id: task.room_id },
+        data: {
+          status: nextStatus,
+          notes: nextStatus === "available" ? null : task.rooms.notes,
+        },
+      });
+
+      return { alreadyDone: false as const, newStatus: nextStatus, dispatchedCleaning };
     });
+
+    if (txOutcome.alreadyDone) {
+      return { success: false, error: "Maintenance task is already completed." };
+    }
+
+    const newStatus = txOutcome.newStatus;
 
     // 2. Synchronize linked critical escalation if any
     const linkedEscalation = getSeriousIssueByTaskId(taskId);
@@ -2031,45 +2143,7 @@ export async function completeMaintenanceTask(
       dismissNotificationsForRoom(task.rooms.room_number, ["maintenance"]);
     }
 
-    // 3. Recalculate room status based on remaining active tasks for this room
-    const otherActiveTasks = await prisma.housekeeping_tasks.findMany({
-      where: {
-        room_id: task.room_id,
-        task_id: { not: taskId },
-        status: { not: "done" },
-      },
-    });
-
-    const otherMaintenance = otherActiveTasks.filter((t) => t.notes?.startsWith("[MAINTENANCE]"));
-    const otherCleaning = otherActiveTasks.filter((t) => !t.notes?.startsWith("[MAINTENANCE]"));
-
-    let newStatus: "available" | "cleaning" | "maintenance" = "available";
-    if (otherMaintenance.length > 0) {
-      newStatus = "maintenance";
-    } else if (otherCleaning.length > 0) {
-      newStatus = "cleaning";
-    } else if (requestCleaningAfterRepair) {
-      // Automatic turnover cleaning request post-repair
-      const existingCleaning = await prisma.housekeeping_tasks.findFirst({
-        where: {
-          room_id: task.room_id,
-          NOT: { notes: { startsWith: "[MAINTENANCE]" } },
-          status: { in: ["pending", "in_progress"] },
-        },
-      });
-
-      if (!existingCleaning) {
-        await prisma.housekeeping_tasks.create({
-          data: {
-            room_id: task.room_id,
-            status: "pending",
-            notes: `Post-repair cleaning turnover for Room ${task.rooms.room_number}. Clean debris, dust, and sanitize following completed repair.`,
-          },
-        });
-      }
-
-      newStatus = "cleaning";
-
+    if (txOutcome.dispatchedCleaning) {
       addNotification(
         "housekeeping",
         "Turnover Cleaning Required",
@@ -2077,17 +2151,7 @@ export async function completeMaintenanceTask(
         "cleaning",
         task.rooms.room_number
       );
-    } else {
-      newStatus = "available";
     }
-
-    await prisma.rooms.update({
-      where: { room_id: task.room_id },
-      data: {
-        status: newStatus,
-        notes: newStatus === "available" ? null : task.rooms.notes,
-      },
-    });
 
     logActivity(
       session.full_name,
@@ -2278,22 +2342,53 @@ export async function createStaffAccount(formData: FormData) {
     return { success: false, error: `Username '${cleanUsername}' is already in use.` };
   }
 
+  if (cleanStaffEmail) {
+    const existingEmail = await prisma.staff.findFirst({
+      where: { email: cleanStaffEmail },
+    });
+    if (existingEmail) {
+      return { success: false, error: `Email '${cleanStaffEmail}' is already in use.` };
+    }
+  }
+
+  const targetRole =
+    Number.isInteger(roleId) && roleId > 0
+      ? await prisma.roles.findUnique({ where: { role_id: roleId } })
+      : null;
+  if (!targetRole) {
+    return { success: false, error: "Selected role does not exist or is not assignable." };
+  }
+
   const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
 
-  const newStaff = await prisma.staff.create({
-    data: {
-      username: cleanUsername,
-      password_hash: passwordHash,
-      first_name: cleanFirstName,
-      last_name: cleanLastName,
-      role_id: roleId,
-      email: cleanStaffEmail,
-      phone: canonicalStaffPhone,
-      is_active: true,
-      hire_date: new Date(),
-    },
-    include: { roles: true },
-  });
+  let newStaff;
+  try {
+    newStaff = await prisma.staff.create({
+      data: {
+        username: cleanUsername,
+        password_hash: passwordHash,
+        first_name: cleanFirstName,
+        last_name: cleanLastName,
+        role_id: roleId,
+        email: cleanStaffEmail,
+        phone: canonicalStaffPhone,
+        is_active: true,
+        hire_date: new Date(),
+      },
+      include: { roles: true },
+    });
+  } catch (err: unknown) {
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2002"
+    ) {
+      return {
+        success: false,
+        error: "A staff account with this username or email already exists.",
+      };
+    }
+    throw err;
+  }
 
   logActivity(
     session.full_name,
@@ -3138,8 +3233,15 @@ export async function getStaffNotifications() {
 }
 
 export async function markNotificationRead(id: string) {
-  await requireStaff();
-  const res = markNotificationAsRead(id);
+  const session = await requireStaff();
+  const cleanId = typeof id === "string" ? id.trim() : "";
+  if (!cleanId) {
+    return { success: false, error: "Invalid notification ID.", item: null };
+  }
+  const res = markNotificationAsRead(cleanId, session.role_name);
+  if (!res) {
+    return { success: false, error: "Notification not found.", item: null };
+  }
   revalidatePath("/staff/dashboard");
   return { success: true, item: res };
 }

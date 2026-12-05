@@ -97,7 +97,7 @@ export default function NotificationBell({
                   type="button"
                   onClick={handleMarkAllRead}
                   disabled={isPending}
-                  className="text-[11px] text-[#9A7B4F] hover:text-[#1E1D1B] underline underline-offset-2 cursor-pointer"
+                  className="text-[11px] text-[#745A36] hover:text-[#1E1D1B] underline underline-offset-2 cursor-pointer"
                 >
                   Mark all read
                 </button>
@@ -142,7 +142,7 @@ export default function NotificationBell({
                           })}
                         </span>
                         {n.roomNumber && (
-                          <span className="text-[#9A7B4F] font-medium">
+                          <span className="text-[#745A36] font-medium">
                             Room {n.roomNumber}
                           </span>
                         )}

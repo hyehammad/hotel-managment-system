@@ -146,7 +146,7 @@ export function RoomDiscoveryClient({
                     <h3 className="font-serif text-2xl text-[#1E1D1B]">
                       {rt.name}
                     </h3>
-                    <span className="text-sm font-medium text-[#9A7B4F] ah-tabular shrink-0">
+                    <span className="text-sm font-medium text-[#745A36] ah-tabular shrink-0">
                       {formatPKR(rt.base_price)} / night
                     </span>
                   </div>

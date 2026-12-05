@@ -104,7 +104,7 @@ export default function KdsClient({
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#D6CEC0] pb-4">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7B4F] font-medium">
+          <p className="text-[11px] uppercase tracking-[0.16em] text-[#745A36] font-medium">
             Kitchen Display System · {userRole}
           </p>
           <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1D1B]">

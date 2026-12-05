@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { EB_Garamond, DM_Sans } from "next/font/google";
+import { Libre_Baskerville, Manrope } from "next/font/google";
 import "./globals.css";
 
-const ebGaramond = EB_Garamond({
+const libreBaskerville = Libre_Baskerville({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "700"],
   variable: "--font-serif",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
+const manrope = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -33,7 +33,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${ebGaramond.variable} ${dmSans.variable} font-sans`}
+      className={`h-full antialiased ${libreBaskerville.variable} ${manrope.variable} font-sans`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

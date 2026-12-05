@@ -436,4 +436,7 @@ export const GuestBookingValidationSchema = z.object({
     }),
     cardNumberLast4: z.string().regex(/^\d{4}$/, "Last 4 digits must be 4 digits.").optional(),
   }).optional(),
+}).refine((data) => data.checkOutDate > data.checkInDate, {
+  message: "Check-out date must be after check-in date.",
+  path: ["checkOutDate"],
 });

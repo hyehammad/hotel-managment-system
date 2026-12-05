@@ -135,7 +135,7 @@ export default function ReportsClient({
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#D6CEC0] pb-4">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7B4F] font-medium">
+          <p className="text-[11px] uppercase tracking-[0.16em] text-[#745A36] font-medium">
             Phase 21E Financial Statements &amp; Profitability · {userRole}
           </p>
           <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1D1B]">
@@ -260,7 +260,7 @@ export default function ReportsClient({
           <p className="text-[10px] uppercase tracking-[0.1em] text-[#5C574F]">
             Net Cash Movement
           </p>
-          <p className="font-serif text-xl text-[#9A7B4F] mt-1">
+          <p className="font-serif text-xl text-[#745A36] mt-1">
             {formatPKR(initialData.cashFlow.netCashFlow)}
           </p>
         </div>
@@ -589,7 +589,7 @@ export default function ReportsClient({
                 <span className="font-medium">{formatPKR(eq.balance)}</span>
               </div>
             ))}
-            <div className="flex justify-between py-1.5 border-b border-[#D6CEC0]/60 text-[#9A7B4F]">
+            <div className="flex justify-between py-1.5 border-b border-[#D6CEC0]/60 text-[#745A36]">
               <span>Current Period Earnings</span>
               <span className="font-medium">
                 {formatPKR(initialData.balanceSheet.currentEarnings)}

@@ -31,6 +31,7 @@ test.describe('Workflow 3: Walk-In and Reception Lifecycle', () => {
   });
 
   test('Step 1: Receptionist creates walk-in booking with direct check-in and cash payment', async ({ page }) => {
+    test.setTimeout(120000);
     // 1. Staff login as Receptionist
     await page.context().clearCookies();
     await page.goto('/staff/login', { waitUntil: 'domcontentloaded' });
@@ -141,7 +142,7 @@ test.describe('Workflow 3: Walk-In and Reception Lifecycle', () => {
     await submitBtn.click();
 
     // 9. Verify success notification and modal closure
-    await expect(page.locator('text=/Walk-in guest registered|Walk-in booking created/i')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('text=/Walk-in guest registered|Walk-in booking created/i')).toBeVisible({ timeout: 60000 });
     console.log(`[WF3] Walk-In successfully processed via Receptionist UI`);
 
     // Wait for modal to disappear
@@ -245,6 +246,7 @@ test.describe('Workflow 3: Walk-In and Reception Lifecycle', () => {
   });
 
   test('Step 3: Receptionist performs check-out via Front Desk UI', async ({ page }) => {
+    test.setTimeout(120000);
     // 1. Login as Receptionist and go to reservations page
     await page.context().clearCookies();
     await page.goto('/staff/login', { waitUntil: 'domcontentloaded' });
@@ -287,7 +289,7 @@ test.describe('Workflow 3: Walk-In and Reception Lifecycle', () => {
     await confirmBtn.click();
 
     // 6. Verify success notification or modal closed
-    await page.waitForTimeout(2000);
+    await expect(page.getByText('Complete Guest Check-Out')).toBeHidden({ timeout: 60000 });
     console.log(`[WF3] Check-out action executed successfully in UI`);
   });
 

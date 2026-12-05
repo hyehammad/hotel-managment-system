@@ -59,6 +59,17 @@ export default function StaffClient({
   const [createPassword, setCreatePassword] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPhone, setNewPhone] = useState("");
+  const [createFieldErrors, setCreateFieldErrors] = useState<Record<string, string>>({});
+  const [createServerError, setCreateServerError] = useState<string | null>(null);
+
+  const clearCreateFieldError = (field: string) => {
+    setCreateFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   // Reset Password Modal
   const [resetModalStaff, setResetModalStaff] = useState<StaffItem | null>(null);
@@ -159,6 +170,7 @@ export default function StaffClient({
 
   const handleCreateStaff = (formData: FormData) => {
     setMessage(null);
+    setCreateServerError(null);
     const fn = (formData.get("firstName") as string) || newFirstName;
     const ln = (formData.get("lastName") as string) || newLastName;
     const un = (formData.get("username") as string) || newUsername;
@@ -166,40 +178,33 @@ export default function StaffClient({
     const email = (formData.get("email") as string) || newEmail;
     const phone = (formData.get("phone") as string) || newPhone;
 
+    const errors: Record<string, string> = {};
     const fnCheck = validatePersonName(fn, "First name", 50);
-    if (!fnCheck.isValid) {
-      setMessage({ type: "error", text: fnCheck.error || "Invalid first name." });
-      return;
-    }
+    if (!fnCheck.isValid) errors.firstName = fnCheck.error || "Invalid first name.";
+
     const lnCheck = validatePersonName(ln, "Last name", 50);
-    if (!lnCheck.isValid) {
-      setMessage({ type: "error", text: lnCheck.error || "Invalid last name." });
-      return;
-    }
+    if (!lnCheck.isValid) errors.lastName = lnCheck.error || "Invalid last name.";
+
     const unCheck = validateStaffUsername(un);
-    if (!unCheck.isValid) {
-      setMessage({ type: "error", text: unCheck.error || "Invalid username." });
-      return;
-    }
+    if (!unCheck.isValid) errors.username = unCheck.error || "Invalid username.";
+
     const pwdCheck = validateStaffPassword(pwd);
-    if (!pwdCheck.isValid) {
-      setMessage({ type: "error", text: pwdCheck.error || "Invalid password." });
-      return;
-    }
+    if (!pwdCheck.isValid) errors.password = pwdCheck.error || "Invalid password.";
+
     if (phone && phone.trim()) {
       const phoneCheck = validatePhoneNumber(phone, "Phone number", false);
-      if (!phoneCheck.isValid) {
-        setMessage({ type: "error", text: phoneCheck.error || "Invalid phone number." });
-        return;
-      }
+      if (!phoneCheck.isValid) errors.phone = phoneCheck.error || "Invalid phone number.";
     }
     if (email && email.trim()) {
       const emailCheck = validateEmail(email, "Email address", false);
-      if (!emailCheck.isValid) {
-        setMessage({ type: "error", text: emailCheck.error || "Invalid email address." });
-        return;
-      }
+      if (!emailCheck.isValid) errors.email = emailCheck.error || "Invalid email address.";
     }
+
+    if (Object.keys(errors).length > 0) {
+      setCreateFieldErrors(errors);
+      return;
+    }
+    setCreateFieldErrors({});
 
     startTransition(async () => {
       const res = await createStaffAccount(formData);
@@ -215,8 +220,10 @@ export default function StaffClient({
         setCreatePassword("");
         setNewEmail("");
         setNewPhone("");
+        setCreateFieldErrors({});
+        setCreateServerError(null);
       } else {
-        setMessage({ type: "error", text: res.error || "Failed to create staff account." });
+        setCreateServerError(res.error || "Failed to create staff account.");
       }
     });
   };
@@ -281,7 +288,7 @@ export default function StaffClient({
 
                 return (
                   <tr key={s.staff_id} className="hover:bg-[#E6DFD1] transition">
-                    <td className="py-4 px-4 font-mono font-medium text-[#9A7B4F]">
+                    <td className="py-4 px-4 font-mono font-medium text-[#745A36]">
                       #{s.staff_id}
                     </td>
 
@@ -300,7 +307,7 @@ export default function StaffClient({
                           roleLower === "admin"
                             ? "bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35"
                             : roleLower === "manager"
-                            ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
+                            ? "bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40"
                             : roleLower === "receptionist"
                             ? "bg-[#14213D]/10 text-[#14213D] border border-[#14213D]/30"
                             : roleLower === "maintenance"
@@ -358,7 +365,7 @@ export default function StaffClient({
                               <button
                                 onClick={() => handleOpenResetModal(s)}
                                 disabled={isPending}
-                                className="px-2.5 py-1.5 rounded-[4px] text-xs font-semibold bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                className="px-2.5 py-1.5 rounded-[4px] text-xs font-semibold bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                                 title={`Reset password for @${s.username}`}
                               >
                                 
@@ -370,7 +377,7 @@ export default function StaffClient({
                               disabled={isPending}
                               className={`px-3 py-1.5 rounded-[4px] text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
                                 s.is_active
-                                  ? "bg-[#E6DFD1] hover:bg-[#8C3B2B]/10 text-[#F7F4EE] hover:text-[#8C3B2B] border border-[#D6CEC0] hover:border-[#8C3B2B]/35"
+                                  ? "bg-[#E6DFD1] hover:bg-[#8C3B2B]/10 text-[#1E1D1B] hover:text-[#8C3B2B] border border-[#D6CEC0] hover:border-[#8C3B2B]/35"
                                   : "bg-emerald-500 hover:bg-[#3F5E4D] text-[#F7F4EE]"
                               }`}
                             >
@@ -390,94 +397,158 @@ export default function StaffClient({
 
       {/* Create Staff Account Modal (Admin Exclusive) */}
       {createModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 ">
-          <div className="w-full max-w-lg rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 ">
-            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2">
-              
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setCreateModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-staff-title"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6"
+          >
+            <h3
+              id="create-staff-title"
+              className="text-lg font-bold text-[#1E1D1B] font-serif flex items-center gap-2"
+            >
               Create Staff Account
             </h3>
             <p className="text-xs text-[#5C574F] mt-1">
               Add a new staff member and assign their departmental role and system credentials.
             </p>
 
-            <form action={handleCreateStaff} className="mt-4 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+            {createServerError && (
+              <div
+                role="alert"
+                className="mt-3 p-3 rounded-[4px] bg-[#8C3B2B]/10 border border-[#8C3B2B]/35 text-[#8C3B2B] text-xs"
+              >
+                {createServerError}
+              </div>
+            )}
+
+            <form action={handleCreateStaff} noValidate className="mt-4 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  <label htmlFor="create-firstName" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     First Name
                   </label>
                   <input
+                    id="create-firstName"
                     name="firstName"
                     type="text"
                     required
+                    aria-invalid={Boolean(createFieldErrors.firstName)}
                     value={newFirstName}
-                    onChange={(e) => setNewFirstName(e.target.value.replace(/[\d\p{N}]/gu, ""))}
+                    onChange={(e) => {
+                      clearCreateFieldError("firstName");
+                      setNewFirstName(e.target.value.replace(/[\d\p{N}]/gu, ""));
+                    }}
                     onPaste={(e) => {
                       e.preventDefault();
+                      clearCreateFieldError("firstName");
                       const text = e.clipboardData.getData("text").replace(/[\d\p{N}]/gu, "");
                       setNewFirstName((prev) => (prev + text).slice(0, 50));
                     }}
                     placeholder="e.g. Tariq"
                     className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
+                  {createFieldErrors.firstName && (
+                    <p role="alert" className="mt-1 text-xs text-[#8C3B2B]">
+                      {createFieldErrors.firstName}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  <label htmlFor="create-lastName" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Last Name
                   </label>
                   <input
+                    id="create-lastName"
                     name="lastName"
                     type="text"
                     required
+                    aria-invalid={Boolean(createFieldErrors.lastName)}
                     value={newLastName}
-                    onChange={(e) => setNewLastName(e.target.value.replace(/[\d\p{N}]/gu, ""))}
+                    onChange={(e) => {
+                      clearCreateFieldError("lastName");
+                      setNewLastName(e.target.value.replace(/[\d\p{N}]/gu, ""));
+                    }}
                     onPaste={(e) => {
                       e.preventDefault();
+                      clearCreateFieldError("lastName");
                       const text = e.clipboardData.getData("text").replace(/[\d\p{N}]/gu, "");
                       setNewLastName((prev) => (prev + text).slice(0, 50));
                     }}
                     placeholder="e.g. Khan"
                     className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
+                  {createFieldErrors.lastName && (
+                    <p role="alert" className="mt-1 text-xs text-[#8C3B2B]">
+                      {createFieldErrors.lastName}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  <label htmlFor="create-username" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Username
                   </label>
                   <input
+                    id="create-username"
                     name="username"
                     type="text"
                     required
+                    aria-invalid={Boolean(createFieldErrors.username)}
                     value={newUsername}
-                    onChange={(e) => setNewUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_\-\.]/g, "").slice(0, 30))}
+                    onChange={(e) => {
+                      clearCreateFieldError("username");
+                      setNewUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_\-\.]/g, "").slice(0, 30));
+                    }}
                     placeholder="e.g. tkhan"
                     className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D] font-mono"
                   />
+                  {createFieldErrors.username && (
+                    <p role="alert" className="mt-1 text-xs text-[#8C3B2B]">
+                      {createFieldErrors.username}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  <label htmlFor="create-password" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Temporary Password
                   </label>
                   <input
+                    id="create-password"
                     name="password"
                     type="password"
                     required
+                    aria-invalid={Boolean(createFieldErrors.password)}
                     value={createPassword}
-                    onChange={(e) => setCreatePassword(e.target.value)}
+                    onChange={(e) => {
+                      clearCreateFieldError("password");
+                      setCreatePassword(e.target.value);
+                    }}
                     placeholder="••••••••••••"
                     className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
+                  {createFieldErrors.password && (
+                    <p role="alert" className="mt-1 text-xs text-[#8C3B2B]">
+                      {createFieldErrors.password}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                <label htmlFor="create-roleId" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                   Departmental Role
                 </label>
                 <select
+                  id="create-roleId"
                   name="roleId"
                   required
                   className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
@@ -490,38 +561,59 @@ export default function StaffClient({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  <label htmlFor="create-email" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Email Address
                   </label>
                   <input
+                    id="create-email"
                     name="email"
                     type="email"
+                    aria-invalid={Boolean(createFieldErrors.email)}
                     value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
+                    onChange={(e) => {
+                      clearCreateFieldError("email");
+                      setNewEmail(e.target.value);
+                    }}
                     placeholder="tkhan@hotel.com"
                     className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                   />
+                  {createFieldErrors.email && (
+                    <p role="alert" className="mt-1 text-xs text-[#8C3B2B]">
+                      {createFieldErrors.email}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  <label htmlFor="create-phone" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Phone Number
                   </label>
                   <input
+                    id="create-phone"
                     name="phone"
                     type="tel"
                     inputMode="tel"
+                    aria-invalid={Boolean(createFieldErrors.phone)}
                     value={newPhone}
-                    onChange={(e) => setNewPhone(sanitizePhoneInput(e.target.value))}
+                    onChange={(e) => {
+                      clearCreateFieldError("phone");
+                      setNewPhone(sanitizePhoneInput(e.target.value));
+                    }}
                     onPaste={(e) => {
                       e.preventDefault();
+                      clearCreateFieldError("phone");
                       const text = sanitizePhoneInput(e.clipboardData.getData("text"));
                       setNewPhone(text);
                     }}
                     placeholder="03001234567 or +923001234567"
                     className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D] font-mono"
                   />
+                  {createFieldErrors.phone && (
+                    <p role="alert" className="mt-1 text-xs text-[#8C3B2B]">
+                      {createFieldErrors.phone}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -566,7 +658,7 @@ export default function StaffClient({
                 <p className="text-sm font-semibold text-[#1E1D1B]">{resetModalStaff.full_name}</p>
                 <p className="text-xs text-[#5C574F] font-mono">@{resetModalStaff.username}</p>
               </div>
-              <span className="text-xs px-2.5 py-1 rounded-md bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 font-medium">
+              <span className="text-xs px-2.5 py-1 rounded-md bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40 font-medium">
                 {resetModalStaff.role_name}
               </span>
             </div>

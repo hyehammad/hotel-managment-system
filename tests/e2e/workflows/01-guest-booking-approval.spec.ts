@@ -34,13 +34,18 @@ test.describe('Workflow 1: Guest Booking and Approval', () => {
     page.on('console', (msg) => console.log('[PAGE CONSOLE]', msg.type(), msg.text()));
     page.on('pageerror', (err) => console.log('[PAGE ERROR]', err.message));
 
-    // Record baseline for candidate clean rooms (e.g. 104, 105)
-    const cleanRoom = await prisma.rooms.findFirst({
-      where: {
-        room_number: { in: ['104', '105'] },
-        status: 'available',
-      },
-    });
+    // Record baseline for a deterministic available room (preferring 104/105, else any available room)
+    const cleanRoom =
+      (await prisma.rooms.findFirst({
+        where: {
+          room_number: { in: ['104', '105'] },
+          status: 'available',
+        },
+      })) ??
+      (await prisma.rooms.findFirst({
+        where: { status: 'available' },
+        orderBy: { room_id: 'asc' },
+      }));
     expect(cleanRoom).toBeTruthy();
     tracker.recordRoomBaseline({
       room_id: cleanRoom!.room_id,
@@ -53,7 +58,7 @@ test.describe('Workflow 1: Guest Booking and Approval', () => {
     await page.goto('/book', { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1500);
-    await expect(page).toHaveTitle(/Grand Horizon/i);
+    await expect(page).toHaveTitle(/AURELMONT HOUSE/i);
     await expect(page.getByText('Reserve Your Stay')).toBeVisible({ timeout: 10000 });
 
     // 2. Set dates: 12 days in the future to 14 days in the future
@@ -72,40 +77,39 @@ test.describe('Workflow 1: Guest Booking and Approval', () => {
     await checkOutInput.fill(checkOutStr);
 
     // 3. Fill Guest Information (Strict synthetic format: first_name = ETest, strictly letters only)
-    const fnInput = page.locator('input[placeholder="Ahmed"]');
+    const fnInput = page.getByLabel(/First Name/i);
     await fnInput.click();
     await fnInput.fill('ETest');
 
-    const lnInput = page.locator('input[placeholder="Khan"]');
+    const lnInput = page.getByLabel(/Last Name/i);
     await lnInput.click();
     await lnInput.fill('ApprovalFlow');
 
     syntheticPhone = '+92300' + Math.floor(1000000 + Math.random() * 9000000);
-    const phoneInput = page.locator('input[type="tel"]');
+    const phoneInput = page.getByLabel(/Phone Number/i);
     await phoneInput.click();
     await phoneInput.fill(syntheticPhone);
 
-    const emailInput = page.locator('input[placeholder="ahmed.khan@example.com"]');
+    const emailInput = page.getByLabel(/Email Address/i);
     await emailInput.click();
     await emailInput.fill('etest.approval@example.com');
 
-    const reqInput = page.locator('textarea[placeholder*="Quiet room preferred"]');
+    const reqInput = page.getByLabel(/Special Requests/i);
     await reqInput.click();
     await reqInput.fill('Automated E2E Workflow 1 Test Booking');
 
     // 4. Ensure Pay on Arrival is selected
-    const payOnArrivalRadio = page.locator('input[value="pay_on_arrival"]');
-    await payOnArrivalRadio.check();
-    await expect(payOnArrivalRadio).toBeChecked();
+    const payOnArrivalBtn = page.getByRole('button', { name: /Pay on Arrival/i });
+    await payOnArrivalBtn.click();
 
     // Log input values
-    const fnVal = await page.locator('input[placeholder="Ahmed"]').inputValue();
-    const lnVal = await page.locator('input[placeholder="Khan"]').inputValue();
-    const phVal = await page.locator('input[type="tel"]').inputValue();
+    const fnVal = await fnInput.inputValue();
+    const lnVal = await lnInput.inputValue();
+    const phVal = await phoneInput.inputValue();
     console.log(`[WF1 FORM DEBUG] firstName=${fnVal}, lastName=${lnVal}, phone=${phVal}`);
 
     // 5. Submit Reservation
-    const submitBtn = page.getByRole('button', { name: /Confirm & Request Reservation/i });
+    const submitBtn = page.getByRole('button', { name: /Submit Reservation Request/i });
     await expect(submitBtn).toBeVisible();
     await submitBtn.scrollIntoViewIfNeeded();
     await page.screenshot({ path: 'test-results/before-submit.png', fullPage: true });
@@ -124,10 +128,10 @@ test.describe('Workflow 1: Guest Booking and Approval', () => {
 
     // 6. Verify Confirmation Screen
     await expect(page.getByText('Reservation Submitted', { exact: false })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByText('Thank You, ETest!', { exact: false })).toBeVisible();
+    await expect(page.getByText('Thank You, ETest', { exact: false })).toBeVisible();
 
     // Extract Booking Reference Code (e.g. RES-0012)
-    const refLocator = page.locator('span.font-mono.tracking-wider').first();
+    const refLocator = page.getByText(/^RES-\d{4,}$/).first();
     await expect(refLocator).toBeVisible();
     bookingReference = (await refLocator.innerText()).trim();
     console.log(`[WF1] Extracted Booking Reference: ${bookingReference}`);

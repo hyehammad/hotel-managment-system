@@ -48,3 +48,7 @@ next-env.d.ts
 # Test environment secrets
 .env.test.local
 .env*.local
+
+# Playwright test artifacts
+playwright-report/
+test-results/

@@ -110,7 +110,7 @@ export function StaffShell({
         <div className="p-5 border-t border-[#9A7B4F]/25 space-y-3">
           <div>
             <p className="text-xs font-medium text-[#F7F4EE]">{staffName}</p>
-            <p className="text-[10px] uppercase tracking-[0.14em] text-[#9A7B4F] mt-0.5">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-[#745A36] mt-0.5">
               {roleLabel}
             </p>
           </div>

@@ -29,16 +29,16 @@ export function GuestShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="aurelmont-theme min-h-screen flex flex-col bg-[#F7F4EE] text-[#1E1D1B]">
+    <div className="aurelmont-theme min-h-screen flex flex-col bg-[#EEECE6] text-[#202322]">
       <header
         className={
           transparentHeader
-            ? "w-full z-30 border-b border-[#D6CEC0]/30 bg-[#14213D]/90 text-[#F7F4EE]"
-            : "w-full z-30 border-b border-[#D6CEC0] bg-[#F7F4EE] text-[#1E1D1B]"
+            ? "w-full z-30 border-b border-[#C9C5BC]/30 bg-[#202322]/90 text-[#EEECE6]"
+            : "w-full z-30 border-b border-[#C9C5BC] bg-[#EEECE6] text-[#202322]"
         }
       >
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 h-20 flex items-center justify-between">
-          <Link href="/" className="focus-visible:outline-2 focus-visible:outline-[#9A7B4F]">
+          <Link href="/" className="focus-visible:outline-2 focus-visible:outline-[#C9C5BC]">
             <AurelmontHorizontalLogo
               tone={transparentHeader ? "light" : "dark"}
               showSubtitle
@@ -54,7 +54,7 @@ export function GuestShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-xs uppercase tracking-[0.12em] font-medium hover:text-[#9A7B4F] transition-colors"
+                className="text-xs uppercase tracking-[0.12em] font-medium hover:text-[#C9C5BC] transition-colors"
               >
                 {item.label}
               </Link>
@@ -63,8 +63,8 @@ export function GuestShell({
               href="/book"
               className={`px-4 py-2 text-xs uppercase tracking-[0.12em] font-medium rounded-[4px] border transition-colors ${
                 transparentHeader
-                  ? "border-[#9A7B4F] text-[#F7F4EE] hover:bg-[#9A7B4F]"
-                  : "bg-[#14213D] border-[#14213D] text-[#F7F4EE] hover:bg-[#1C2D52]"
+                  ? "border-[#C9C5BC] text-[#EEECE6] hover:bg-[#EEECE6] hover:text-[#202322]"
+                  : "bg-[#202322] border-[#202322] text-[#EEECE6] hover:bg-[#383D3A]"
               }`}
             >
               Reserve Stay
@@ -131,7 +131,7 @@ export function GuestShell({
               <p className="text-xs text-[#5C574F] mt-1">
                 {AURELMONT_BRAND.estate} · Est. {AURELMONT_BRAND.foundedYear} (Fictional Heritage)
               </p>
-              <p className="text-xs italic text-[#9A7B4F] mt-1">
+              <p className="text-xs italic text-[#745A36] mt-1">
                 {AURELMONT_BRAND.motto} — {AURELMONT_BRAND.mottoEnglish}
               </p>
               <p className="text-[11px] text-[#5C574F] mt-2">

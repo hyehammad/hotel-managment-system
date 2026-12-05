@@ -49,7 +49,7 @@ export default async function RoomsPage() {
       <section className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#D6CEC0] pb-8">
           <div className="space-y-3 max-w-2xl">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#9A7B4F] font-medium">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#745A36] font-medium">
               {AURELMONT_BRAND.estate} · Accommodations
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl text-[#1E1D1B]">

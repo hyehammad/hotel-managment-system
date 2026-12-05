@@ -220,7 +220,7 @@ export default function HousekeepingClient({
                 onClick={() => setFilterMode("mine")}
                 className={`px-3 py-1 rounded-[4px] font-semibold transition cursor-pointer ${
                   filterMode === "mine"
-                    ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/30"
+                    ? "bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/30"
                     : "text-[#5C574F] hover:text-[#1E1D1B]"
                 }`}
               >
@@ -231,7 +231,7 @@ export default function HousekeepingClient({
               onClick={() => setFilterMode("unassigned")}
               className={`px-3 py-1 rounded-[4px] font-semibold transition cursor-pointer ${
                 filterMode === "unassigned"
-                  ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
+                  ? "bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40"
                   : "text-[#5C574F] hover:text-[#1E1D1B]"
               }`}
             >
@@ -303,7 +303,7 @@ export default function HousekeepingClient({
                               : t.assigned_to}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40">
                             Unassigned
                           </span>
                         )}
@@ -313,8 +313,8 @@ export default function HousekeepingClient({
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
                             isInProgress
-                              ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/30"
-                              : "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
+                              ? "bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/30"
+                              : "bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40"
                           }`}
                         >
                           
@@ -412,7 +412,7 @@ export default function HousekeepingClient({
                 </div>
                 <div className="text-[11px] text-[#5C574F] mt-1">{r.room_type} (Floor {r.floor})</div>
                 {r.notes && (
-                  <div className="text-[11px] text-[#9A7B4F]/80 italic mt-1 line-clamp-2">
+                  <div className="text-[11px] text-[#745A36]/80 italic mt-1 line-clamp-2">
                     Issue: {r.notes}
                   </div>
                 )}
@@ -451,7 +451,7 @@ export default function HousekeepingClient({
                 </div>
                 <div className="flex items-center gap-2">
                   {notif.roomNumber && (
-                    <span className="px-2 py-0.5 rounded bg-[#E6DFD1] font-mono text-[11px] text-[#9A7B4F]">
+                    <span className="px-2 py-0.5 rounded bg-[#E6DFD1] font-mono text-[11px] text-[#745A36]">
                       Room {notif.roomNumber}
                     </span>
                   )}

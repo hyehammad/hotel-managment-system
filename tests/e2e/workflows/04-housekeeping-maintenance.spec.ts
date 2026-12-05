@@ -82,14 +82,14 @@ test.describe('Workflow 4: Housekeeping and Maintenance Lifecycle', () => {
     const statusSelect = row.locator('select');
     await statusSelect.selectOption('need_maintenance');
 
-    // 4. Fill maintenance issue modal
-    const issueInput = page.locator('textarea, input[type="text"]').last();
+    // 4. Fill inline maintenance issue inside the target room row
+    const issueInput = row.locator('input[type="text"]').first();
     await expect(issueInput).toBeVisible({ timeout: 5000 });
     await issueInput.fill(issueText);
 
-    const submitBtn = page.getByRole('button', { name: /Dispatch Maintenance|Report Issue|Submit/i }).first();
+    const submitBtn = row.getByRole('button', { name: /Submit Request/i });
     await submitBtn.click();
-    await page.waitForTimeout(2000);
+    await expect(page.getByText(/set to Maintenance Required/i)).toBeVisible({ timeout: 30000 });
 
     // 5. Verify DB: room is 'maintenance' and maintenance task exists
     const updatedRoom = await prisma.rooms.findUnique({ where: { room_id: targetRoomId } });
@@ -138,7 +138,7 @@ test.describe('Workflow 4: Housekeeping and Maintenance Lifecycle', () => {
     const startBtn = row.getByRole('button', { name: /Start Repair/i });
     if (await startBtn.isVisible()) {
       await startBtn.click();
-      await page.waitForTimeout(1500);
+      await expect(page.getByText(/Repair started for Room/i)).toBeVisible({ timeout: 30000 });
     }
 
     // Switch to In Progress tab
@@ -160,7 +160,7 @@ test.describe('Workflow 4: Housekeeping and Maintenance Lifecycle', () => {
 
     const confirmBtn = page.getByRole('button', { name: /Verify & Complete/i }).last();
     await confirmBtn.click();
-    await page.waitForTimeout(2000);
+    await expect(page.getByText(/Repair completed for Room/i)).toBeVisible({ timeout: 30000 });
 
     // 4. Verify DB: maintenance task is 'done', room is 'cleaning', post-repair cleaning task created
     const doneTask = await prisma.housekeeping_tasks.findUnique({ where: { task_id: maintenanceTaskId } });
@@ -205,7 +205,7 @@ test.describe('Workflow 4: Housekeeping and Maintenance Lifecycle', () => {
     const row = page.locator('tr', { hasText: `Room ${targetRoomNumber}` }).first();
     await expect(row).toBeVisible({ timeout: 10000 });
     await row.locator('select').selectOption('cleaned');
-    await page.waitForTimeout(2000);
+    await expect(row).toBeHidden({ timeout: 30000 });
 
     // 3. Verify DB: room is 'available' and cleaning task is 'done'
     const finalRoom = await prisma.rooms.findUnique({ where: { room_id: targetRoomId } });

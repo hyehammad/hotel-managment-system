@@ -14,11 +14,9 @@ export default async function StaffHousekeepingPage({
   if (!session) redirect("/staff/login");
 
   const roleLower = session.role_name.toLowerCase();
-  // Receptionist and Maintenance are restricted from Housekeeping
-  if (roleLower === "receptionist") {
-    redirect("/staff/dashboard/reservations");
-  } else if (roleLower === "maintenance") {
-    redirect("/staff/dashboard/maintenance");
+  const ALLOWED_ROLES = ["admin", "manager", "housekeeping"];
+  if (!ALLOWED_ROLES.includes(roleLower)) {
+    redirect("/staff/dashboard");
   }
 
   const params = searchParams ? await searchParams : {};

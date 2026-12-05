@@ -305,7 +305,7 @@ export default function MaintenanceClient({
           onClick={() => setActiveTab("pending")}
           className={`p-4 rounded-[4px] border transition cursor-pointer ${
             activeTab === "pending"
-              ? "bg-[#9A7B4F]/10 border-[#9A7B4F]/40 text-[#9A7B4F]"
+              ? "bg-[#9A7B4F]/10 border-[#9A7B4F]/40 text-[#745A36]"
               : "bg-[#EFEAE0] border-[#D6CEC0] text-[#1E1D1B] hover:border-[#D6CEC0]"
           }`}
         >
@@ -662,7 +662,7 @@ export default function MaintenanceClient({
 
                         <td className="py-4 px-4 text-xs">
                           {issue.roomNumber ? (
-                            <span className="font-serif font-bold text-[#9A7B4F]">
+                            <span className="font-serif font-bold text-[#745A36]">
                               Room {issue.roomNumber}
                             </span>
                           ) : (
@@ -679,7 +679,7 @@ export default function MaintenanceClient({
                         <td className="py-4 px-4">
                           {issue.status === "pending_approval" && (
                             <div>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40">
                                 
                                 WAITING FOR APPROVAL
                               </span>
@@ -785,7 +785,7 @@ export default function MaintenanceClient({
                           )}
 
                           {issue.status === "pending_approval" && (
-                            <span className="text-xs text-[#9A7B4F]/80 italic">
+                            <span className="text-xs text-[#745A36]/80 italic">
                               Awaiting Manager/Admin Approval
                             </span>
                           )}
@@ -831,7 +831,7 @@ export default function MaintenanceClient({
                     <span className="font-serif text-xl font-bold text-[#1E1D1B]">
                       Room {r.room_number}
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40">
                       Under Maintenance
                     </span>
                   </div>
@@ -840,7 +840,7 @@ export default function MaintenanceClient({
                     <div>Floor: {r.floor}</div>
                   </div>
                   {r.notes && (
-                    <div className="mt-3 p-2 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 text-[11px] text-[#9A7B4F]">
+                    <div className="mt-3 p-2 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 text-[11px] text-[#745A36]">
                       {r.notes}
                     </div>
                   )}
@@ -850,7 +850,7 @@ export default function MaintenanceClient({
                   <button
                     onClick={() => handleRequestCleaning(r.room_id, r.room_number)}
                     disabled={isPending}
-                    className="w-full py-1.5 px-3 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/30 text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-1.5 px-3 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/30 text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     
                     Request Cleaning
@@ -946,13 +946,13 @@ export default function MaintenanceClient({
                 className="p-4 rounded-[4px] bg-[#EFEAE0] hover:bg-[#E6DFD1] cursor-pointer transition border border-[#D6CEC0] hover:border-[#9A7B4F]/40 flex items-start justify-between gap-4"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 flex items-center justify-center text-[#9A7B4F] shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 flex items-center justify-center text-[#745A36] shrink-0 mt-0.5">
                     
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <h4 className="text-sm font-semibold text-[#1E1D1B]">{notif.title}</h4>
-                      <span className="text-[10px] text-[#9A7B4F] font-medium">Click to view task</span>
+                      <span className="text-[10px] text-[#745A36] font-medium">Click to view task</span>
                     </div>
                     <p className="text-xs text-[#1E1D1B] mt-0.5">{notif.message}</p>
                     <span className="text-[10px] text-[#5C574F] mt-1 block">
@@ -965,7 +965,7 @@ export default function MaintenanceClient({
                 </div>
 
                 {notif.roomNumber && (
-                  <span className="px-2.5 py-1 rounded-[4px] bg-[#E6DFD1] font-mono text-xs font-semibold text-[#9A7B4F]">
+                  <span className="px-2.5 py-1 rounded-[4px] bg-[#E6DFD1] font-mono text-xs font-semibold text-[#745A36]">
                     Room {notif.roomNumber}
                   </span>
                 )}

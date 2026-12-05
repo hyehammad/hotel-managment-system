@@ -417,7 +417,7 @@ export default function DiningPosClient({
       {/* Header & Navigation Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#D6CEC0] pb-4">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7B4F] font-medium">
+          <p className="text-[11px] uppercase tracking-[0.16em] text-[#745A36] font-medium">
             Multi-Outlet Dining · {userRole}
           </p>
           <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1D1B]">
@@ -595,7 +595,7 @@ export default function DiningPosClient({
                               <h3 className="font-serif text-lg text-[#1E1D1B]">
                                 {item.name}
                               </h3>
-                              <span className="text-xs font-medium text-[#9A7B4F] ah-tabular shrink-0">
+                              <span className="text-xs font-medium text-[#745A36] ah-tabular shrink-0">
                                 {formatPKR(displayPrice)}
                               </span>
                             </div>
@@ -769,7 +769,7 @@ export default function DiningPosClient({
                           </p>
                         )}
                       </div>
-                      <span className="font-medium text-[#9A7B4F] ah-tabular">
+                      <span className="font-medium text-[#745A36] ah-tabular">
                         {formatPKR(c.unitPrice * c.quantity)}
                       </span>
                     </div>
@@ -850,7 +850,7 @@ export default function DiningPosClient({
               </div>
               <div className="flex justify-between pt-2 border-t border-[#D6CEC0] text-sm font-medium text-[#1E1D1B]">
                 <dt>Total</dt>
-                <dd className="font-serif text-lg text-[#9A7B4F]">
+                <dd className="font-serif text-lg text-[#745A36]">
                   {formatPKR(grandTotal)}
                 </dd>
               </div>

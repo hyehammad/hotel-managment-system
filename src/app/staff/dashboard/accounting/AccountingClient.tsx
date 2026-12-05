@@ -390,7 +390,7 @@ export default function AccountingClient({
       {/* Header & Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#D6CEC0] pb-4">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7B4F] font-medium">
+          <p className="text-[11px] uppercase tracking-[0.16em] text-[#745A36] font-medium">
             Phases 21B &amp; 21E Financial Operations · {userRole}
           </p>
           <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1D1B]">
@@ -451,7 +451,7 @@ export default function AccountingClient({
           </p>
         </div>
         <div className="p-4">
-          <p className="text-[10px] uppercase tracking-[0.12em] text-[#9A7B4F]">
+          <p className="text-[10px] uppercase tracking-[0.12em] text-[#745A36]">
             Pending AP Liabilities
           </p>
           <p className="font-serif text-xl text-[#1E1D1B] mt-1">
@@ -623,7 +623,7 @@ export default function AccountingClient({
                       <td className="py-3 px-4 text-right text-[#1E1D1B]">
                         {formatPKR(a.credit)}
                       </td>
-                      <td className="py-3 px-4 text-right font-medium text-[#9A7B4F]">
+                      <td className="py-3 px-4 text-right font-medium text-[#745A36]">
                         {formatPKR(a.net_balance)}
                       </td>
                     </tr>

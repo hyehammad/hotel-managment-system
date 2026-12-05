@@ -204,13 +204,22 @@ export function addNotification(
   return item;
 }
 
-export function markNotificationAsRead(id: string): NotificationItem | null {
-  const notif = notifications.find((n) => n.id === id);
-  if (notif) {
-    notif.read = true;
-    return notif;
+export function markNotificationAsRead(id: string, roleName: string): NotificationItem | null {
+  const cleanId = typeof id === "string" ? id.trim() : "";
+  if (!cleanId) return null;
+
+  const notif = notifications.find((n) => n.id === cleanId);
+  if (!notif) return null;
+
+  const r = roleName.toLowerCase();
+  if (notif.role !== "all" && notif.role !== r) {
+    throw new Error(
+      `Access restricted for role '${roleName}'. Notification '${cleanId}' is scoped to '${notif.role}'.`
+    );
   }
-  return null;
+
+  notif.read = true;
+  return notif;
 }
 
 export function markAllNotificationsAsRead(roleName: string): void {

@@ -63,7 +63,7 @@ export default async function RoomDetailPage({
                   : "Currently Occupied"}
               </BrandBadge>
               {roomType.bed_type && (
-                <span className="text-xs uppercase tracking-[0.12em] text-[#9A7B4F]">
+                <span className="text-xs uppercase tracking-[0.12em] text-[#745A36]">
                   {roomType.bed_type}
                 </span>
               )}
@@ -215,7 +215,7 @@ export default async function RoomDetailPage({
           {/* Sticky Booking Card */}
           <aside className="lg:col-span-4 bg-[#EFEAE0] border border-[#D6CEC0] rounded-[4px] p-6 sm:p-8 space-y-5 lg:sticky lg:top-8">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#9A7B4F]">
+              <p className="text-[11px] uppercase tracking-[0.14em] text-[#745A36]">
                 Published Rate
               </p>
               <p className="font-serif text-3xl text-[#1E1D1B] mt-1 ah-tabular">

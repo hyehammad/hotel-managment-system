@@ -1,19 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  /* AURELMONT HOUSE — Default Theme Tokens */
-  --background: #F7F4EE;
-  --foreground: #1E1D1B;
+  /* AURELMONT HOUSE — Default Theme Tokens (Muted Limestone & Obsidian) */
+  --background: #EEECE6;
+  --foreground: #202322;
 
-  /* AURELMONT HOUSE — Formalized Design Tokens */
-  --ah-ivory: #F7F4EE;
-  --ah-stone: #EFEAE0;
-  --ah-champagne: #E6DFD1;
-  --ah-taupe-border: #D6CEC0;
-  --ah-ink: #1E1D1B;
-  --ah-ink-secondary: #5C574F;
-  --ah-bronze: #9A7B4F;
-  --ah-navy: #14213D;
+  /* AURELMONT HOUSE — Approved Architectural Palette */
+  --ah-obsidian: #202322;
+  --ah-graphite: #383D3A;
+  --ah-pewter: #777C77;
+  --ah-limestone: #C9C5BC;
+  --ah-chalk: #EEECE6;
+  --ah-chalk-muted: #E4E0D7;
+
+  /* Legacy alias tokens mapped cleanly to approved palette */
+  --ah-ivory: #EEECE6;
+  --ah-stone: #E4E0D7;
+  --ah-champagne: #D8D3C9;
+  --ah-taupe-border: #C9C5BC;
+  --ah-ink: #202322;
+  --ah-ink-secondary: #383D3A;
+  --ah-bronze: #777C77;
+  --ah-bronze-text: #383D3A;
+  --ah-navy: #202322;
 
   /* Operational Status Tokens */
   --ah-status-available: #3F5E4D;
@@ -26,8 +35,8 @@
 }
 
 @theme inline {
-  --font-serif: var(--font-serif), "EB Garamond", Georgia, serif;
-  --font-sans: var(--font-sans), "DM Sans", system-ui, sans-serif;
+  --font-serif: var(--font-serif), "Libre Baskerville", Georgia, serif;
+  --font-sans: var(--font-sans), "Manrope", system-ui, sans-serif;
 }
 
 .aurelmont-theme {
@@ -77,10 +86,97 @@
   }
 }
 
+/* Subtle architectural mineral / paper surface texture */
+.ah-stone-texture {
+  position: relative;
+  background-color: var(--ah-chalk);
+}
+
+.ah-stone-texture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+.ah-obsidian-texture {
+  position: relative;
+  background-color: var(--ah-obsidian);
+}
+
+.ah-obsidian-texture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+/* Cinematic Hero Keyframes (compositor-only) */
+@keyframes ah-hero-img-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(48px, 0, 0) scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ah-hero-text-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-36px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ah-hero-img-enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ah-hero-img-from-right 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+.ah-hero-text-enter {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ah-hero-text-from-left 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  }
+}
+
+/* Native modal dialog scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(32, 35, 34, 0.86);
+  backdrop-filter: blur(4px);
+}
+
 @layer base {
   body {
     background-color: var(--background);
     color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-serif);
+  }
+
+  nav, button, input, select, textarea, label {
+    font-family: var(--font-sans);
   }
 
   a {

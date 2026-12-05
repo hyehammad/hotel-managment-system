@@ -41,14 +41,15 @@ export const AURELMONT_TOKENS = {
     primaryInk: "#1E1D1B",
     secondaryInk: "#5C574F",
     antiqueBronze: "#9A7B4F",
+    bronzeText: "#745A36",
     deepNavy: "#14213D",
     statusAvailable: "#3F5E4D",
     statusCleaning: "#9A6B2F",
     statusMaintenance: "#8C3B2B",
   },
   typography: {
-    display: "EB Garamond",
-    body: "DM Sans",
+    display: "Libre Baskerville",
+    body: "Manrope",
   },
   radius: {
     sm: "2px",
@@ -214,7 +215,7 @@ export const MEDIA_INVENTORY: readonly MediaAssetSpec[] = [
   {
     id: "heritage-architecture",
     category: "heritage",
-    path: "/media/heritage/{facade|library|courtyard}.webp",
+    path: "/media/editorial/*",
     requiredFormat: "WebP / JPG",
     recommendedDimensions: "1600x1200",
     status: "missing-production-capture",

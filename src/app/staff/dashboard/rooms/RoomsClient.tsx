@@ -260,7 +260,7 @@ export default function RoomsClient({
       return "bg-[#14213D]/10 text-[#14213D] border-[#14213D]/30";
     }
     if (s.startsWith("Cleaning")) {
-      return "bg-[#9A7B4F]/10 text-[#9A7B4F] border-[#9A7B4F]/30";
+      return "bg-[#9A7B4F]/10 text-[#745A36] border-[#9A7B4F]/30";
     }
     if (s.startsWith("Maintenance")) {
       return "bg-[#8C3B2B]/10 text-[#8C3B2B] border-[#8C3B2B]/35";
@@ -342,7 +342,7 @@ export default function RoomsClient({
         </div>
 
         <div className="p-4 rounded-[4px] bg-[#EFEAE0] border border-[#9A7B4F]/30">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9A7B4F]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#745A36]">
             Cleaning Required
           </div>
           <div className="text-2xl sm:text-3xl font-bold font-serif text-[#1E1D1B] mt-1">
@@ -452,7 +452,7 @@ export default function RoomsClient({
                 <div className="mt-3 text-xs text-[#5C574F] space-y-1">
                   <div>Type: <span className="text-[#1E1D1B] font-medium">{room.room_type}</span></div>
                   <div>Floor: <span className="text-[#1E1D1B] font-medium">{room.floor}</span></div>
-                  <div>Base Rate: <span className="text-[#9A7B4F] font-mono font-medium">PKR {room.base_price.toLocaleString()}</span></div>
+                  <div>Base Rate: <span className="text-[#745A36] font-mono font-medium">PKR {room.base_price.toLocaleString()}</span></div>
 
                   {/* Reserved Snippet */}
                   {isReserved && room.active_stay_guest && (
@@ -472,7 +472,7 @@ export default function RoomsClient({
 
                   {/* Notes snippet */}
                   {room.notes && (
-                    <div className="pt-2 text-[11px] text-[#9A7B4F]/90 italic border-t border-[#D6CEC0] line-clamp-2">
+                    <div className="pt-2 text-[11px] text-[#745A36]/90 italic border-t border-[#D6CEC0] line-clamp-2">
                       {room.notes}
                     </div>
                   )}
@@ -597,7 +597,7 @@ export default function RoomsClient({
                     </div>
                     <div>
                       <span className="text-[#5C574F] block">Scheduled Checkout:</span>
-                      <span className="text-[#9A7B4F] font-medium">
+                      <span className="text-[#745A36] font-medium">
                         {selectedRoomForDetail.active_stay_guest.check_out_date}
                       </span>
                     </div>
@@ -640,7 +640,7 @@ export default function RoomsClient({
                     </div>
                     <div>
                       <span className="text-[#5C574F] block">Scheduled Checkout:</span>
-                      <span className="text-[#9A7B4F] font-medium">
+                      <span className="text-[#745A36] font-medium">
                         {selectedRoomForDetail.active_stay_guest.check_out_date}
                       </span>
                     </div>
@@ -670,7 +670,7 @@ export default function RoomsClient({
               {/* Cleaning Turnover Status */}
               {selectedRoomForDetail.is_under_cleaning && (
                 <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#9A7B4F]/30 space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#9A7B4F] flex items-center gap-1.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#745A36] flex items-center gap-1.5">
                     
                     Turnover Cleaning in Progress
                   </div>
@@ -696,7 +696,7 @@ export default function RoomsClient({
                     Room is currently under maintenance. Technicians are addressing the issue.
                   </p>
                   {selectedRoomForDetail.notes && (
-                    <p className="text-[#9A7B4F] font-mono text-[11px] pt-1">
+                    <p className="text-[#745A36] font-mono text-[11px] pt-1">
                       Issue: {selectedRoomForDetail.notes}
                     </p>
                   )}
@@ -776,7 +776,7 @@ export default function RoomsClient({
               {/* Dynamic Action Availability: Cleaning vs Maintenance */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-2">
-                  Request Category <span className="text-[#9A7B4F]">*</span>
+                  Request Category <span className="text-[#745A36]">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   {/* Cleaning Option */}
@@ -784,7 +784,7 @@ export default function RoomsClient({
                     <div className="p-3 rounded-[4px] border border-slate-850 bg-[#F7F4EE] text-center opacity-60 cursor-not-allowed">
                       
                       <span className="text-xs text-[#5C574F] block font-medium">Cleaning</span>
-                      <span className="text-[10px] text-[#9A7B4F]/90 block mt-0.5">
+                      <span className="text-[10px] text-[#745A36]/90 block mt-0.5">
                         Already awaiting cleaning
                       </span>
                     </div>
@@ -793,7 +793,7 @@ export default function RoomsClient({
                       onClick={() => setRequestType("cleaning")}
                       className={`p-3 rounded-[4px] border text-center cursor-pointer transition ${
                         requestType === "cleaning"
-                          ? "bg-[#9A7B4F]/10 border-violet-500 text-[#9A7B4F] font-bold"
+                          ? "bg-[#9A7B4F]/10 border-violet-500 text-[#745A36] font-bold"
                           : "bg-[#F7F4EE] border-[#D6CEC0] text-[#5C574F] hover:text-[#1E1D1B]"
                       }`}
                     >
@@ -808,7 +808,7 @@ export default function RoomsClient({
                     <div className="p-3 rounded-[4px] border border-slate-850 bg-[#F7F4EE] text-center opacity-60 cursor-not-allowed">
                       
                       <span className="text-xs text-[#5C574F] block font-medium">Maintenance</span>
-                      <span className="text-[10px] text-[#9A7B4F]/90 block mt-0.5">
+                      <span className="text-[10px] text-[#745A36]/90 block mt-0.5">
                         Already under maintenance
                       </span>
                     </div>

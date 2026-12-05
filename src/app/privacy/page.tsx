@@ -15,7 +15,7 @@ export default function PrivacyPage() {
     <GuestShell>
       <div className="max-w-3xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-8">
         <div className="border-b border-[#D6CEC0] pb-6 space-y-2">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[#9A7B4F] font-medium">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#745A36] font-medium">
             {AURELMONT_BRAND.name} · Guest Data Stewardship
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl text-[#1E1D1B]">
@@ -255,7 +255,7 @@ export default function PrivacyPage() {
           <Link href="/terms" className="text-[#14213D] underline underline-offset-4">
             ← Terms &amp; Conditions
           </Link>
-          <Link href="/book" className="text-[#9A7B4F] underline underline-offset-4">
+          <Link href="/book" className="text-[#745A36] underline underline-offset-4">
             Return to Booking
           </Link>
         </div>

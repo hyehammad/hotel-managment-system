@@ -1,5 +1,6 @@
 "use server";
 
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import * as argon2 from "argon2";
@@ -69,11 +70,34 @@ function decodeSession(value: string): StaffSession | null {
 
 // ─── Get current session (server-side) ──────────────────────────────────────
 
-export async function getStaffSession(): Promise<StaffSession | null> {
+const getCachedStaffSession = cache(async (): Promise<StaffSession | null> => {
   const cookieStore = await cookies();
   const cookie = cookieStore.get(SESSION_COOKIE);
   if (!cookie?.value) return null;
-  return decodeSession(cookie.value);
+  const decoded = decodeSession(cookie.value);
+  if (!decoded) return null;
+
+  // Re-verify live account status and role from DB so deactivation and role changes take effect immediately
+  const staff = await prisma.staff.findUnique({
+    where: { staff_id: decoded.staff_id },
+    include: { roles: true },
+  });
+
+  if (!staff || !staff.is_active || !staff.roles) {
+    return null;
+  }
+
+  return {
+    staff_id: staff.staff_id,
+    username: staff.username,
+    full_name: `${staff.first_name} ${staff.last_name}`,
+    role_id: staff.role_id,
+    role_name: staff.roles.role_name,
+  };
+});
+
+export async function getStaffSession(): Promise<StaffSession | null> {
+  return getCachedStaffSession();
 }
 
 // ─── Staff Login ─────────────────────────────────────────────────────────────

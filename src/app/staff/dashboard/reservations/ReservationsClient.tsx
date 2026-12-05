@@ -631,7 +631,7 @@ export default function ReservationsClient({
           }}
           className={`p-4 rounded-[4px] border transition cursor-pointer ${
             activeView === "all"
-              ? "bg-[#9A7B4F]/10 border-[#9A7B4F]/40 text-[#9A7B4F]"
+              ? "bg-[#9A7B4F]/10 border-[#9A7B4F]/40 text-[#745A36]"
               : "bg-[#EFEAE0] border-[#D6CEC0] text-[#1E1D1B] hover:border-[#D6CEC0]"
           }`}
         >
@@ -721,7 +721,7 @@ export default function ReservationsClient({
                 <div>
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-xs font-mono font-bold text-[#9A7B4F]">
+                      <span className="text-xs font-mono font-bold text-[#745A36]">
                         Room {stayRes.room_number}
                       </span>
                       <span className="text-xs text-[#5C574F] block">{stayRes.room_type}</span>
@@ -745,7 +745,7 @@ export default function ReservationsClient({
                         Check-in: <span className="text-[#1E1D1B]">{stayRes.check_in_date}</span>
                       </div>
                       <div className="text-[11px] text-[#5C574F] mt-0.5">
-                        Scheduled Out: <span className="text-[#9A7B4F]">{stayRes.check_out_date}</span>
+                        Scheduled Out: <span className="text-[#745A36]">{stayRes.check_out_date}</span>
                       </div>
                       <div className="text-[11px] text-[#5C574F] mt-1.5 pt-1.5 border-t border-[#D6CEC0] flex items-center justify-between">
                         <span>Payment:</span>
@@ -754,7 +754,7 @@ export default function ReservationsClient({
                              Paid
                           </span>
                         ) : stayRes.payment_status === "PARTIALLY PAID" ? (
-                          <span className="text-[#9A7B4F] font-semibold">
+                          <span className="text-[#745A36] font-semibold">
                             Partial (Bal: PKR {(stayRes.remaining_balance ?? 0).toLocaleString()})
                           </span>
                         ) : (
@@ -900,7 +900,7 @@ export default function ReservationsClient({
                       onClick={() => setSelectedResForDetail(r)}
                     >
                       {/* Ref */}
-                      <td className="py-4 px-4 font-mono font-bold text-[#9A7B4F]">
+                      <td className="py-4 px-4 font-mono font-bold text-[#745A36]">
                         {r.booking_reference}
                       </td>
 
@@ -939,7 +939,7 @@ export default function ReservationsClient({
                                 : r.room_current_status === "occupied"
                                 ? "bg-[#14213D]/10 text-[#14213D] border border-[#14213D]/30"
                                 : r.room_current_status === "cleaning"
-                                ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/30"
+                                ? "bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/30"
                                 : "bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35"
                             }`}
                           >
@@ -964,7 +964,7 @@ export default function ReservationsClient({
                                PAID
                             </span>
                           ) : r.payment_status === "PARTIALLY PAID" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 font-sans">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40 font-sans">
                               PARTIAL (Bal: PKR {(r.remaining_balance ?? 0).toLocaleString()})
                             </span>
                           ) : (
@@ -980,7 +980,7 @@ export default function ReservationsClient({
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${
                             isPendingStatus
-                              ? "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
+                              ? "bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40"
                               : isConfirmed
                               ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35"
                               : isCheckedIn
@@ -1043,7 +1043,7 @@ export default function ReservationsClient({
                               onClick={() => handleOpenPaymentModal(r)}
                               disabled={isPending}
                               title="Collect payment from guest"
-                              className="px-2.5 py-1.5 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 font-semibold text-xs transition cursor-pointer flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40 font-semibold text-xs transition cursor-pointer flex items-center gap-1"
                             >
                               
                               <span className="hidden sm:inline">Collect</span>
@@ -1151,7 +1151,7 @@ export default function ReservationsClient({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
                     <span className="text-[#5C574F]">Room:</span>{" "}
-                    <span className="font-bold text-[#9A7B4F]">
+                    <span className="font-bold text-[#745A36]">
                       Room {selectedResForDetail.room_number} ({selectedResForDetail.room_type})
                     </span>
                   </div>
@@ -1231,7 +1231,7 @@ export default function ReservationsClient({
                                   ? "bg-[#E6DFD1] text-[#5C574F] border border-[#D6CEC0]"
                                   : isCancelled
                                   ? "bg-[#8C3B2B]/10 text-[#8C3B2B] border border-[#8C3B2B]/35"
-                                  : "bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40"
+                                  : "bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40"
                               }`}
                             >
                               {ar.assignment_status}
@@ -1314,7 +1314,7 @@ export default function ReservationsClient({
                   {selectedResForDetail.payment_status !== "PAID" && selectedResForDetail.status !== "cancelled" && (
                     <button
                       onClick={() => handleOpenPaymentModal(selectedResForDetail)}
-                      className="px-2.5 py-1 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                     >
                       
                       Collect Payment
@@ -1336,7 +1336,7 @@ export default function ReservationsClient({
                   </div>
                   <div>
                     <span className="text-[#5C574F] block">Remaining Due:</span>{" "}
-                    <span className={`font-mono font-bold text-sm ${(selectedResForDetail.remaining_balance ?? 0) > 0 ? "text-[#9A7B4F]" : "text-[#3F5E4D]"}`}>
+                    <span className={`font-mono font-bold text-sm ${(selectedResForDetail.remaining_balance ?? 0) > 0 ? "text-[#745A36]" : "text-[#3F5E4D]"}`}>
                       PKR {(selectedResForDetail.remaining_balance ?? 0).toLocaleString()}
                     </span>
                   </div>
@@ -1347,7 +1347,7 @@ export default function ReservationsClient({
                     </div>
                   )}
                   {selectedResForDetail.source === "online" && (
-                    <div className="col-span-full p-2 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 text-[11px] text-[#9A7B4F]">
+                    <div className="col-span-full p-2 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 text-[11px] text-[#745A36]">
                       <strong>Payment Note (Academic Demo):</strong> Online booking payment was recorded in simulation mode. No real card funds were collected or settled.
                     </div>
                   )}
@@ -1438,7 +1438,7 @@ export default function ReservationsClient({
               </div>
               <div className="flex justify-between">
                 <span className="text-[#5C574F]">Assigned Room:</span>
-                <span className="font-mono font-bold text-[#9A7B4F]">Room {checkoutReservation.room_number}</span>
+                <span className="font-mono font-bold text-[#745A36]">Room {checkoutReservation.room_number}</span>
               </div>
               <div className="flex justify-between border-t border-slate-850 pt-2">
                 <span className="text-[#5C574F]">Total Billed:</span>
@@ -1457,7 +1457,7 @@ export default function ReservationsClient({
                      PAID
                   </span>
                 ) : checkoutReservation.payment_status === "PARTIALLY PAID" ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#9A7B4F]/10 text-[#9A7B4F] border border-[#9A7B4F]/40 font-sans">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40 font-sans">
                     PARTIALLY PAID
                   </span>
                 ) : (
@@ -1468,7 +1468,7 @@ export default function ReservationsClient({
               </div>
               <div className="flex justify-between font-semibold">
                 <span className="text-[#1E1D1B]">Remaining Due:</span>
-                <span className={`font-mono ${(checkoutReservation.remaining_balance ?? 0) > 0 ? "text-[#9A7B4F]" : "text-[#3F5E4D]"}`}>
+                <span className={`font-mono ${(checkoutReservation.remaining_balance ?? 0) > 0 ? "text-[#745A36]" : "text-[#3F5E4D]"}`}>
                   PKR {(checkoutReservation.remaining_balance ?? 0).toLocaleString()}
                 </span>
               </div>
@@ -1480,14 +1480,14 @@ export default function ReservationsClient({
               )}
               <div className="flex justify-between border-t border-slate-850 pt-2">
                 <span className="text-[#5C574F]">Next Step:</span>
-                <span className="text-[#9A7B4F] font-semibold">Housekeeping Turnover Dispatched</span>
+                <span className="text-[#745A36] font-semibold">Housekeeping Turnover Dispatched</span>
               </div>
             </div>
 
             {/* Settle Balance Section */}
             {(checkoutReservation.remaining_balance ?? 0) > 0 ? (
               <div className="mt-4 p-3.5 rounded-[4px] bg-[#9A7B4F]/10 border border-[#9A7B4F]/40 space-y-2.5 text-xs">
-                <div className="flex items-center justify-between text-[#9A7B4F] font-bold">
+                <div className="flex items-center justify-between text-[#745A36] font-bold">
                   <span className="flex items-center gap-1.5">
                     
                     Unpaid Balance at Checkout
@@ -1501,7 +1501,7 @@ export default function ReservationsClient({
                     type="checkbox"
                     checked={checkoutSettlePayment}
                     onChange={(e) => setCheckoutSettlePayment(e.target.checked)}
-                    className="rounded border-slate-750 bg-[#EFEAE0] text-[#9A7B4F] focus:ring-0"
+                    className="rounded border-slate-750 bg-[#EFEAE0] text-[#745A36] focus:ring-0"
                   />
                   <span>Collect outstanding payment at Front Desk now</span>
                 </label>
@@ -1582,7 +1582,7 @@ export default function ReservationsClient({
             <div className="mt-4 p-4 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-[#5C574F]">Room:</span>
-                <span className="font-mono font-bold text-[#9A7B4F]">Room {paymentTargetRes.room_number}</span>
+                <span className="font-mono font-bold text-[#745A36]">Room {paymentTargetRes.room_number}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#5C574F]">Total Billed:</span>
@@ -1596,7 +1596,7 @@ export default function ReservationsClient({
               </div>
               <div className="flex justify-between font-semibold border-t border-slate-850 pt-2">
                 <span className="text-[#1E1D1B]">Remaining Balance:</span>
-                <span className={`font-mono font-bold ${(paymentTargetRes.remaining_balance ?? 0) > 0 ? "text-[#9A7B4F]" : "text-[#3F5E4D]"}`}>
+                <span className={`font-mono font-bold ${(paymentTargetRes.remaining_balance ?? 0) > 0 ? "text-[#745A36]" : "text-[#3F5E4D]"}`}>
                   PKR {(paymentTargetRes.remaining_balance ?? 0).toLocaleString()}
                 </span>
               </div>
@@ -1731,7 +1731,7 @@ export default function ReservationsClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
-                    First Name <span className="text-[#9A7B4F]">*</span>
+                    First Name <span className="text-[#745A36]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1749,7 +1749,7 @@ export default function ReservationsClient({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
-                    Last Name <span className="text-[#9A7B4F]">*</span>
+                    Last Name <span className="text-[#745A36]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1770,7 +1770,7 @@ export default function ReservationsClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
-                    Phone Number <span className="text-[#9A7B4F]">*</span>
+                    Phone Number <span className="text-[#745A36]">*</span>
                   </label>
                   <input
                     type="tel"
@@ -1822,7 +1822,7 @@ export default function ReservationsClient({
               {/* Room Selection */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
-                  Assign Available Room <span className="text-[#9A7B4F]">*</span>
+                  Assign Available Room <span className="text-[#745A36]">*</span>
                 </label>
                 <select
                   value={walkInRoomId || ""}
@@ -1848,7 +1848,7 @@ export default function ReservationsClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
-                    Check-in Date <span className="text-[#9A7B4F]">*</span>
+                    Check-in Date <span className="text-[#745A36]">*</span>
                   </label>
                   <input
                     type="date"
@@ -1860,7 +1860,7 @@ export default function ReservationsClient({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
-                    Check-out Date <span className="text-[#9A7B4F]">*</span>
+                    Check-out Date <span className="text-[#745A36]">*</span>
                   </label>
                   <input
                     type="date"
@@ -1924,7 +1924,7 @@ export default function ReservationsClient({
                       type="checkbox"
                       checked={walkInDirectCheckIn}
                       onChange={(e) => setWalkInDirectCheckIn(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#9A7B4F] focus:ring-0 bg-[#EFEAE0] border-[#D6CEC0]"
+                      className="w-4 h-4 rounded text-[#745A36] focus:ring-0 bg-[#EFEAE0] border-[#D6CEC0]"
                     />
                     <span className="text-xs font-semibold text-[#1E1D1B]">
                       Direct Check-In Now (Guest is present at Front Desk)
@@ -1941,7 +1941,7 @@ export default function ReservationsClient({
                       type="checkbox"
                       checked={walkInRecordPayment}
                       onChange={(e) => setWalkInRecordPayment(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#9A7B4F] focus:ring-0 bg-[#EFEAE0] border-[#D6CEC0]"
+                      className="w-4 h-4 rounded text-[#745A36] focus:ring-0 bg-[#EFEAE0] border-[#D6CEC0]"
                     />
                     <span className="text-xs font-semibold text-[#1E1D1B]">
                       Record Payment Received at Front Desk (Demo / Internal)

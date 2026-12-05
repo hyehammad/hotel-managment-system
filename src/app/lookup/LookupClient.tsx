@@ -74,7 +74,7 @@ export default function LookupClient({
   return (
     <div className="max-w-3xl mx-auto py-12 px-5 sm:px-8 space-y-8">
       <div className="text-center space-y-2">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-[#9A7B4F] font-medium">
+        <p className="text-[11px] uppercase tracking-[0.18em] text-[#745A36] font-medium">
           Guest Self-Service
         </p>
         <h1 className="font-serif text-3xl sm:text-4xl text-[#1E1D1B]">
@@ -154,7 +154,7 @@ export default function LookupClient({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="p-4 bg-[#EFEAE0] border border-[#D6CEC0] rounded-[4px] space-y-1.5 ah-tabular">
-              <p className="text-[11px] uppercase tracking-[0.12em] text-[#9A7B4F] font-medium">
+              <p className="text-[11px] uppercase tracking-[0.12em] text-[#745A36] font-medium">
                 Stay Schedule
               </p>
               <p className="text-[#1E1D1B]">
@@ -172,7 +172,7 @@ export default function LookupClient({
             </div>
 
             <div className="p-4 bg-[#EFEAE0] border border-[#D6CEC0] rounded-[4px] space-y-1.5 ah-tabular">
-              <p className="text-[11px] uppercase tracking-[0.12em] text-[#9A7B4F] font-medium">
+              <p className="text-[11px] uppercase tracking-[0.12em] text-[#745A36] font-medium">
                 Suite Assignment
               </p>
               <p className="text-[#1E1D1B]">
@@ -204,7 +204,7 @@ export default function LookupClient({
               <span className="text-[11px] uppercase tracking-[0.12em] text-[#5C574F] block">
                 Total Estimated Amount
               </span>
-              <span className="font-serif text-xl text-[#9A7B4F]">
+              <span className="font-serif text-xl text-[#745A36]">
                 {formatPKR(bookingData.room.totalEstimated)}
               </span>
             </div>

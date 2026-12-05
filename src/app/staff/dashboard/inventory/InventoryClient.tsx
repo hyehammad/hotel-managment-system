@@ -389,7 +389,7 @@ export default function InventoryClient({
       {/* Header & Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#D6CEC0] pb-4">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[#9A7B4F] font-medium">
+          <p className="text-[11px] uppercase tracking-[0.16em] text-[#745A36] font-medium">
             Phase 21C Perpetual Inventory · {userRole}
           </p>
           <h2 className="font-serif text-2xl sm:text-3xl text-[#1E1D1B]">
@@ -455,7 +455,7 @@ export default function InventoryClient({
           </p>
         </div>
         <div className="p-4">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-[#9A7B4F]">
+          <p className="text-[11px] uppercase tracking-[0.12em] text-[#745A36]">
             Total Stock Valuation
           </p>
           <p className="font-serif text-2xl text-[#1E1D1B] mt-1">
@@ -568,7 +568,7 @@ export default function InventoryClient({
                         <td className="py-3 px-4 font-medium text-[#1E1D1B] ah-tabular">
                           {it.total_on_hand.toFixed(2)} {it.unit_code}
                         </td>
-                        <td className="py-3 px-4 font-medium text-[#9A7B4F] ah-tabular">
+                        <td className="py-3 px-4 font-medium text-[#745A36] ah-tabular">
                           {formatPKR(it.total_value)}
                         </td>
                         <td className="py-3 px-4">
@@ -967,7 +967,7 @@ export default function InventoryClient({
                   >
                     <div className="flex items-start justify-between gap-3 border-b border-[#D6CEC0] pb-3">
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.12em] text-[#9A7B4F]">
+                        <p className="text-[10px] uppercase tracking-[0.12em] text-[#745A36]">
                           {r.recipe_group_code} · v{r.version}
                         </p>
                         <h4 className="font-serif text-xl text-[#1E1D1B]">

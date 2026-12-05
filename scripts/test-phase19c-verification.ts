@@ -226,7 +226,7 @@ async function main() {
   assert(notif.resolved !== true, "Newly added notification has resolved !== true");
 
   // Mark as read (User acknowledgment)
-  markNotificationAsRead(notif.id);
+  markNotificationAsRead(notif.id, notif.role);
   assert(notif.read === true, "User acknowledgment sets read = true");
   assert(notif.resolved !== true, "Operational issue remains unresolved despite user acknowledgment");
 

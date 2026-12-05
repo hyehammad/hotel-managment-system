@@ -120,7 +120,7 @@ export function BrandBadge({
     available: "bg-[#3F5E4D]/10 text-[#3F5E4D] border-[#3F5E4D]/30",
     cleaning: "bg-[#9A6B2F]/10 text-[#9A6B2F] border-[#9A6B2F]/30",
     maintenance: "bg-[#8C3B2B]/10 text-[#8C3B2B] border-[#8C3B2B]/30",
-    bronze: "bg-[#9A7B4F]/10 text-[#9A7B4F] border-[#9A7B4F]/30",
+    bronze: "bg-[#9A7B4F]/10 text-[#745A36] border-[#9A7B4F]/30",
     neutral: "bg-[#EFEAE0] text-[#5C574F] border-[#D6CEC0]",
   };
 

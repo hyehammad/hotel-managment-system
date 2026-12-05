@@ -39,6 +39,8 @@ export default async function DashboardOverviewPage({
     redirect("/staff/dashboard/accounting");
   } else if (roleLower === "inventorymanager" || roleLower === "inventorystaff") {
     redirect("/staff/dashboard/inventory");
+  } else if (roleLower !== "admin" && roleLower !== "manager") {
+    redirect("/staff/login");
   }
 
   const params = searchParams ? await searchParams : {};
@@ -116,7 +118,7 @@ export default async function DashboardOverviewPage({
       {/* Primary KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#D6CEC0] rounded-[4px] bg-[#EFEAE0] divide-y sm:divide-y-0 sm:divide-x divide-[#D6CEC0]">
         <div className="p-5 flex flex-col justify-between gap-3">
-          <span className="text-[11px] uppercase tracking-[0.12em] text-[#9A7B4F] font-medium">
+          <span className="text-[11px] uppercase tracking-[0.12em] text-[#745A36] font-medium">
             Pending Approvals
           </span>
           <div className="flex items-baseline gap-2 ah-tabular">
@@ -283,7 +285,7 @@ export default async function DashboardOverviewPage({
                         by {stay.checked_in_by}
                       </div>
                     </td>
-                    <td className="py-3 px-4 ah-tabular font-medium text-[#9A7B4F]">
+                    <td className="py-3 px-4 ah-tabular font-medium text-[#745A36]">
                       {stay.expected_check_out}
                     </td>
                     <td className="py-3 px-4">
@@ -345,7 +347,7 @@ export default async function DashboardOverviewPage({
             </p>
           </div>
           <div className="p-4 bg-[#F7F4EE] border border-[#D6CEC0] rounded-[4px]">
-            <p className="text-[11px] uppercase tracking-[0.1em] text-[#9A7B4F] font-medium">
+            <p className="text-[11px] uppercase tracking-[0.1em] text-[#745A36] font-medium">
               Occupied
             </p>
             <p className="font-serif text-2xl text-[#1E1D1B] mt-1">
