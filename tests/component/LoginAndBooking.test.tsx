@@ -32,7 +32,7 @@ describe("Phase 3 Component — LoginClient & NotificationBell", () => {
   it("renders LoginClient form with required username and password fields", () => {
     render(<LoginClient />);
     const userField = screen.getByLabelText(/staff username/i);
-    const passField = screen.getByLabelText(/password/i);
+    const passField = screen.getByLabelText(/^password$/i);
     expect(userField).toBeRequired();
     expect(passField).toBeRequired();
     expect(screen.getByRole("button", { name: /access operations portal/i })).toBeEnabled();
