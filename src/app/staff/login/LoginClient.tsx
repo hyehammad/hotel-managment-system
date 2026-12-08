@@ -16,6 +16,7 @@ export default function LoginClient() {
   const [state, formAction, isPending] = useActionState(staffLogin, null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
     <div className="aurelmont-theme min-h-screen flex items-center justify-center bg-[#F7F4EE] text-[#1E1D1B] px-5 py-12">
@@ -57,16 +58,27 @@ export default function LoginClient() {
               placeholder="e.g. manager, receptionist, housekeeper"
             />
 
-            <BrandInput
-              id="password"
-              name="password"
-              type="password"
-              label="Password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-            />
+            <div className="relative">
+              <BrandInput
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                label="Password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                className="pr-16"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 bottom-2.5 text-xs font-medium text-[#745A36] hover:text-[#1E1D1B] focus:outline-none"
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
 
             <BrandButton
               type="submit"

@@ -57,6 +57,7 @@ export default function StaffClient({
   const [newLastName, setNewLastName] = useState("");
   const [newUsername, setNewUsername] = useState("");
   const [createPassword, setCreatePassword] = useState("");
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [createFieldErrors, setCreateFieldErrors] = useState<Record<string, string>>({});
@@ -521,20 +522,30 @@ export default function StaffClient({
                   <label htmlFor="create-password" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
                     Temporary Password
                   </label>
-                  <input
-                    id="create-password"
-                    name="password"
-                    type="password"
-                    required
-                    aria-invalid={Boolean(createFieldErrors.password)}
-                    value={createPassword}
-                    onChange={(e) => {
-                      clearCreateFieldError("password");
-                      setCreatePassword(e.target.value);
-                    }}
-                    placeholder="••••••••••••"
-                    className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
-                  />
+                  <div className="relative">
+                    <input
+                      id="create-password"
+                      name="password"
+                      type={showCreatePassword ? "text" : "password"}
+                      required
+                      aria-invalid={Boolean(createFieldErrors.password)}
+                      value={createPassword}
+                      onChange={(e) => {
+                        clearCreateFieldError("password");
+                        setCreatePassword(e.target.value);
+                      }}
+                      placeholder="••••••••••••"
+                      className="w-full p-2.5 pr-16 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCreatePassword((prev) => !prev)}
+                      aria-label={showCreatePassword ? "Hide password" : "Show password"}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-[#745A36] hover:text-[#1E1D1B] focus:outline-none"
+                    >
+                      {showCreatePassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                   {createFieldErrors.password && (
                     <p role="alert" className="mt-1 text-xs text-[#8C3B2B]">
                       {createFieldErrors.password}
