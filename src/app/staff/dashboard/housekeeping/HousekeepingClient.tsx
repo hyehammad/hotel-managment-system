@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef } from "react";
-import { submitHousekeepingRoomStatus, markNotificationRead } from "@/app/actions/staff";
+import { useRouter } from "next/navigation";
+import {
+  submitHousekeepingRoomStatus,
+  markNotificationRead,
+  assignHousekeepingTask,
+  updateEmployeeWorkforceStatus,
+} from "@/app/actions/staff";
+import type { WorkforceStatus } from "@/lib/operations-store";
 
 interface TaskItem {
   task_id: number;
@@ -43,6 +50,13 @@ interface NotificationItem {
   roomNumber?: string;
 }
 
+interface EligibleEmployee {
+  staff_id: number;
+  full_name: string;
+  active_tasks: number;
+  workforce_status: WorkforceStatus;
+}
+
 export default function HousekeepingClient({
   data,
   currentUserRole,
@@ -56,6 +70,7 @@ export default function HousekeepingClient({
     completedTasks: TaskItem[];
     roomsAwaitingCleaning: RoomCleaningItem[];
     roomsWaitingForMaintenance?: RoomMaintenanceItem[];
+    eligibleEmployees?: EligibleEmployee[];
     notifications: NotificationItem[];
   };
   currentUserRole: string;
@@ -63,6 +78,9 @@ export default function HousekeepingClient({
   highlightTaskId?: number;
   highlightRoom?: string;
 }) {
+  const router = useRouter();
+  const isSupervisor = ["admin", "manager"].includes(currentUserRole.toLowerCase());
+  const eligibleEmployees = data.eligibleEmployees ?? [];
   const [selectedActionRoom, setSelectedActionRoom] = useState<number | null>(null);
   const [maintenanceComment, setMaintenanceComment] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -192,6 +210,57 @@ export default function HousekeepingClient({
         </div>
       </div>
 
+      {/* Admin / Manager Workforce Availability & Absence Redistribution */}
+      {isSupervisor && eligibleEmployees.length > 0 && (
+        <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#1E1D1B]">
+              Housekeeping Workforce Availability &amp; Workload
+            </h2>
+            <span className="text-[11px] text-[#5C574F]">
+              Marking an employee Absent automatically redistributes pending tasks
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {eligibleEmployees.map((emp) => (
+              <div
+                key={emp.staff_id}
+                className="flex items-center justify-between gap-2 p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#1E1D1B] truncate">{emp.full_name}</p>
+                  <p className="text-[11px] text-[#5C574F]">{emp.active_tasks} active task(s)</p>
+                </div>
+                <select
+                  aria-label={`Workforce status for ${emp.full_name}`}
+                  value={emp.workforce_status}
+                  disabled={isPending}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value as WorkforceStatus;
+                    setFeedback(null);
+                    startTransition(async () => {
+                      const res = await updateEmployeeWorkforceStatus(emp.staff_id, nextStatus);
+                      if (res.success) {
+                        setFeedback({ type: "success", text: res.message || "Workforce status updated." });
+                        router.refresh();
+                      } else {
+                        setFeedback({ type: "error", text: res.error || "Failed to update status." });
+                      }
+                    });
+                  }}
+                  className="p-1 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] text-[11px] font-medium text-[#1E1D1B]"
+                >
+                  <option value="available">Available</option>
+                  <option value="assigned">Assigned</option>
+                  <option value="busy">Busy</option>
+                  <option value="absent">Absent</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Main Room Cleanliness Table with Single Status Dropdown */}
       <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] overflow-hidden ">
         <div className="p-4 border-b border-[#D6CEC0] bg-[#F7F4EE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -289,24 +358,58 @@ export default function HousekeepingClient({
                       </td>
 
                       <td className="py-3.5 px-4">
-                        {t.assigned_to_id ? (
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
-                              currentStaffId && t.assigned_to_id === currentStaffId
-                                ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35 font-bold"
-                                : "bg-[#E6DFD1] text-[#1E1D1B] border border-[#D6CEC0]"
-                            }`}
-                          >
-                            
-                            {currentStaffId && t.assigned_to_id === currentStaffId
-                              ? "Assigned to You"
-                              : t.assigned_to}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40">
-                            Unassigned
-                          </span>
-                        )}
+                        <div className="space-y-1.5">
+                          {t.assigned_to_id ? (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                                currentStaffId && t.assigned_to_id === currentStaffId
+                                  ? "bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35 font-bold"
+                                  : "bg-[#E6DFD1] text-[#1E1D1B] border border-[#D6CEC0]"
+                              }`}
+                            >
+                              {currentStaffId && t.assigned_to_id === currentStaffId
+                                ? "Assigned to You"
+                                : t.assigned_to}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40">
+                              Unassigned
+                            </span>
+                          )}
+                          {isSupervisor && eligibleEmployees.length > 0 && (
+                            <div>
+                              <select
+                                aria-label={`Reassign cleaning task for Room ${t.room_number}`}
+                                value={t.assigned_to_id ?? ""}
+                                disabled={isPending}
+                                onChange={(e) => {
+                                  const staffId = Number(e.target.value);
+                                  if (!staffId) return;
+                                  setFeedback(null);
+                                  startTransition(async () => {
+                                    const res = await assignHousekeepingTask(t.task_id, staffId);
+                                    if (res.success) {
+                                      setFeedback({ type: "success", text: `Room ${t.room_number} reassigned.` });
+                                      router.refresh();
+                                    } else {
+                                      setFeedback({ type: "error", text: res.error || "Failed to reassign task." });
+                                    }
+                                  });
+                                }}
+                                className="mt-1 w-full max-w-[180px] p-1 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-[11px] text-[#1E1D1B]"
+                              >
+                                <option value="" disabled>
+                                  Reassign Housekeeper...
+                                </option>
+                                {eligibleEmployees.map((emp) => (
+                                  <option key={emp.staff_id} value={emp.staff_id} disabled={emp.workforce_status === "absent"}>
+                                    {emp.full_name} ({emp.active_tasks} tasks · {emp.workforce_status})
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-4">

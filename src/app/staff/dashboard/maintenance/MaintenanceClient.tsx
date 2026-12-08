@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import {
   startMaintenanceTask,
   completeMaintenanceTask,
@@ -9,8 +10,12 @@ import {
   startSeriousEscalationRepair,
   completeSeriousEscalationRepair,
   markNotificationRead,
+  assignMaintenanceTask,
+  updateEmployeeWorkforceStatus,
+  submitMaintenanceExpenditureReport,
 } from "@/app/actions/staff";
 import type { SeriousIssueItem } from "@/lib/events";
+import type { WorkforceStatus, MaintenanceExpenditureReport } from "@/lib/operations-store";
 
 interface MaintTaskItem {
   task_id: number;
@@ -45,6 +50,13 @@ interface NotificationItem {
   roomNumber?: string;
 }
 
+interface EligibleTech {
+  staff_id: number;
+  full_name: string;
+  active_tasks: number;
+  workforce_status: WorkforceStatus;
+}
+
 export default function MaintenanceClient({
   data,
   seriousIssues,
@@ -58,6 +70,8 @@ export default function MaintenanceClient({
     inProgressRepairs: MaintTaskItem[];
     completedRepairs: MaintTaskItem[];
     roomsUnderMaintenance: RoomMaintItem[];
+    eligibleEmployees?: EligibleTech[];
+    expenditures?: MaintenanceExpenditureReport[];
     notifications: NotificationItem[];
   };
   seriousIssues: SeriousIssueItem[];
@@ -66,6 +80,11 @@ export default function MaintenanceClient({
   highlightEscalationId?: string;
   highlightTaskId?: number;
 }) {
+  const router = useRouter();
+  const isSupervisor = ["admin", "manager"].includes(currentUserRole.toLowerCase());
+  const eligibleEmployees = data.eligibleEmployees ?? [];
+  const expenditures = data.expenditures ?? [];
+  const expenditureByTask = new Map(expenditures.map((e) => [e.taskId, e]));
   const [activeTab, setActiveTab] = useState<
     "pending" | "in_progress" | "serious" | "rooms" | "completed" | "notifications"
   >(
@@ -92,6 +111,60 @@ export default function MaintenanceClient({
   const [seriousTitle, setSeriousTitle] = useState("");
   const [seriousDescription, setSeriousDescription] = useState("");
   const [seriousEstimatedCost, setSeriousEstimatedCost] = useState("");
+
+  // Expenditure Report Modal (Issue 2B & 15)
+  const [expModalTask, setExpModalTask] = useState<MaintTaskItem | null>(null);
+  const [expMaterials, setExpMaterials] = useState<Array<{ name: string; quantity: string; unitPrice: string }>>([
+    { name: "", quantity: "1", unitPrice: "0" },
+  ]);
+  const [expLabourCost, setExpLabourCost] = useState("0");
+  const [expServiceCost, setExpServiceCost] = useState("0");
+  const [expApprovedBudget, setExpApprovedBudget] = useState("0");
+  const [expReceiptRef, setExpReceiptRef] = useState("");
+  const [expNotes, setExpNotes] = useState("");
+
+  const openExpenditureModal = (task: MaintTaskItem) => {
+    setExpModalTask(task);
+    setExpMaterials([{ name: "", quantity: "1", unitPrice: "0" }]);
+    setExpLabourCost("0");
+    setExpServiceCost("0");
+    setExpApprovedBudget("15000");
+    setExpReceiptRef(`RCP-${task.task_id}-${Date.now().toString().slice(-4)}`);
+    setExpNotes("");
+  };
+
+  const handleSubmitExpenditure = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!expModalTask) return;
+    setMessage(null);
+    startTransition(async () => {
+      const res = await submitMaintenanceExpenditureReport({
+        taskId: expModalTask.task_id,
+        materials: expMaterials
+          .filter((m) => m.name.trim().length > 0)
+          .map((m) => ({
+            name: m.name.trim(),
+            quantity: Number(m.quantity) || 0,
+            unitPrice: Number(m.unitPrice) || 0,
+          })),
+        labourCost: Number(expLabourCost) || 0,
+        serviceCost: Number(expServiceCost) || 0,
+        approvedBudget: Number(expApprovedBudget) || 0,
+        receiptRef: expReceiptRef.trim(),
+        notes: expNotes.trim() || undefined,
+      });
+      if (res.success) {
+        setMessage({
+          type: "success",
+          text: `Expenditure report submitted for Room ${expModalTask.room_number} (Total: PKR ${res.report?.totalExpenditure.toLocaleString()}). Admin, Manager & Finance notified.`,
+        });
+        setExpModalTask(null);
+        router.refresh();
+      } else {
+        setMessage({ type: "error", text: res.error || "Failed to submit expenditure report." });
+      }
+    });
+  };
 
   // Complete Serious Issue Modal
   const [completeSeriousModalOpen, setCompleteSeriousModalOpen] = useState(false);
@@ -299,6 +372,57 @@ export default function MaintenanceClient({
         </div>
       )}
 
+      {/* Admin / Manager Maintenance Workforce Availability & Absence Redistribution */}
+      {isSupervisor && eligibleEmployees.length > 0 && (
+        <div className="rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#1E1D1B]">
+              Maintenance Workforce Availability &amp; Workload
+            </h2>
+            <span className="text-[11px] text-[#5C574F]">
+              Marking a technician Absent automatically redistributes pending tasks
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {eligibleEmployees.map((emp) => (
+              <div
+                key={emp.staff_id}
+                className="flex items-center justify-between gap-2 p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#1E1D1B] truncate">{emp.full_name}</p>
+                  <p className="text-[11px] text-[#5C574F]">{emp.active_tasks} active task(s)</p>
+                </div>
+                <select
+                  aria-label={`Workforce status for ${emp.full_name}`}
+                  value={emp.workforce_status}
+                  disabled={isPending}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value as WorkforceStatus;
+                    setMessage(null);
+                    startTransition(async () => {
+                      const res = await updateEmployeeWorkforceStatus(emp.staff_id, nextStatus);
+                      if (res.success) {
+                        setMessage({ type: "success", text: res.message || "Workforce status updated." });
+                        router.refresh();
+                      } else {
+                        setMessage({ type: "error", text: res.error || "Failed to update status." });
+                      }
+                    });
+                  }}
+                  className="p-1 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] text-[11px] font-medium text-[#1E1D1B]"
+                >
+                  <option value="available">Available</option>
+                  <option value="assigned">Assigned</option>
+                  <option value="busy">Busy</option>
+                  <option value="absent">Absent</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* KPI Ribbon */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div
@@ -489,10 +613,46 @@ export default function MaintenanceClient({
                         </td>
                         <td className="py-4 px-4">
                           <div className="text-sm text-[#1E1D1B]">{task.issue_description}</div>
-                          {task.request_source && (
-                            <span className="text-[10px] text-[#5C574F]">
-                              via {task.request_source}
+                          <div className="flex flex-wrap items-center gap-2 mt-1">
+                            {task.request_source && (
+                              <span className="text-[10px] text-[#5C574F]">
+                                via {task.request_source}
+                              </span>
+                            )}
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E6DFD1] text-[#1E1D1B]">
+                              Tech: {task.assigned_to}
                             </span>
+                          </div>
+                          {isSupervisor && eligibleEmployees.length > 0 && (
+                            <select
+                              aria-label={`Assign maintenance technician for Room ${task.room_number}`}
+                              value={task.assigned_to_id ?? ""}
+                              disabled={isPending}
+                              onChange={(e) => {
+                                const staffId = Number(e.target.value);
+                                if (!staffId) return;
+                                setMessage(null);
+                                startTransition(async () => {
+                                  const res = await assignMaintenanceTask(task.task_id, staffId);
+                                  if (res.success) {
+                                    setMessage({ type: "success", text: `Task #${task.task_id} reassigned.` });
+                                    router.refresh();
+                                  } else {
+                                    setMessage({ type: "error", text: res.error || "Failed to reassign task." });
+                                  }
+                                });
+                              }}
+                              className="mt-1.5 p-1 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-[11px] text-[#1E1D1B]"
+                            >
+                              <option value="" disabled>
+                                Assign Technician...
+                              </option>
+                              {eligibleEmployees.map((emp) => (
+                                <option key={emp.staff_id} value={emp.staff_id} disabled={emp.workforce_status === "absent"}>
+                                  {emp.full_name} ({emp.active_tasks} tasks · {emp.workforce_status})
+                                </option>
+                              ))}
+                            </select>
                           )}
                         </td>
                         <td className="py-4 px-4 text-xs text-[#5C574F]">
@@ -909,11 +1069,25 @@ export default function MaintenanceClient({
                             })
                           : "-"}
                       </td>
-                      <td className="py-4 px-4 text-right">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35">
-                          
-                          Resolved
-                        </span>
+                      <td className="py-4 px-4 text-right space-y-1.5">
+                        <div>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#3F5E4D]/10 text-[#3F5E4D] border border-[#3F5E4D]/35">
+                            Resolved
+                          </span>
+                        </div>
+                        {expenditureByTask.has(task.task_id) ? (
+                          <div className="text-[11px] text-[#5C574F] font-mono">
+                            Exp: PKR {expenditureByTask.get(task.task_id)!.totalExpenditure.toLocaleString()}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openExpenditureModal(task)}
+                            className="px-2.5 py-1 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] text-[#F7F4EE] text-[11px] font-semibold cursor-pointer"
+                          >
+                            Submit Expenditure
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -1168,6 +1342,197 @@ export default function MaintenanceClient({
                 >
                   
                   {isPending ? "Submitting..." : "Submit to Manager & Admin"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Maintenance Expenditure Report Modal (Issue 2B & 15) */}
+      {expModalTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+          <div className="w-full max-w-2xl rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#D6CEC0]">
+              <h3 className="text-lg font-bold text-[#1E1D1B] font-serif">
+                Maintenance Expenditure Report — Room {expModalTask.room_number} (#{expModalTask.task_id})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setExpModalTask(null)}
+                className="text-xs px-2.5 py-1 rounded-[4px] bg-[#E6DFD1] text-[#1E1D1B] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitExpenditure} className="mt-4 space-y-4 text-xs">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold uppercase tracking-wider text-[#5C574F]">
+                    Materials / Parts Purchased
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpMaterials((prev) => [...prev, { name: "", quantity: "1", unitPrice: "0" }])
+                    }
+                    className="px-2.5 py-1 rounded-[4px] bg-[#14213D] text-[#F7F4EE] font-semibold cursor-pointer"
+                  >
+                    + Add Material
+                  </button>
+                </div>
+                {expMaterials.map((mat, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <input
+                      type="text"
+                      placeholder="Material / Part name"
+                      value={mat.name}
+                      onChange={(e) => {
+                        const next = [...expMaterials];
+                        next[idx].name = e.target.value;
+                        setExpMaterials(next);
+                      }}
+                      className="col-span-6 p-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="Qty"
+                      value={mat.quantity}
+                      onChange={(e) => {
+                        const next = [...expMaterials];
+                        next[idx].quantity = e.target.value;
+                        setExpMaterials(next);
+                      }}
+                      className="col-span-2 p-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="Unit PKR"
+                      value={mat.unitPrice}
+                      onChange={(e) => {
+                        const next = [...expMaterials];
+                        next[idx].unitPrice = e.target.value;
+                        setExpMaterials(next);
+                      }}
+                      className="col-span-3 p-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setExpMaterials((prev) => prev.filter((_, i) => i !== idx))}
+                      className="col-span-1 text-[#8C3B2B] font-bold cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    Labour Cost (PKR)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={expLabourCost}
+                    onChange={(e) => setExpLabourCost(e.target.value)}
+                    className="w-full p-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    External Service (PKR)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={expServiceCost}
+                    onChange={(e) => setExpServiceCost(e.target.value)}
+                    className="w-full p-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    Approved Budget (PKR)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={expApprovedBudget}
+                    onChange={(e) => setExpApprovedBudget(e.target.value)}
+                    className="w-full p-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    Receipt / Evidence Reference *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={expReceiptRef}
+                    onChange={(e) => setExpReceiptRef(e.target.value)}
+                    placeholder="e.g. INV-8841 / Receipt #102"
+                    className="w-full p-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    Notes (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={expNotes}
+                    onChange={(e) => setExpNotes(e.target.value)}
+                    placeholder="Additional details"
+                    className="w-full p-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                  />
+                </div>
+              </div>
+
+              {(() => {
+                const matTotal = expMaterials.reduce(
+                  (s, m) => s + (Number(m.quantity) || 0) * (Number(m.unitPrice) || 0),
+                  0
+                );
+                const totalExp = matTotal + (Number(expLabourCost) || 0) + (Number(expServiceCost) || 0);
+                const remBudget = (Number(expApprovedBudget) || 0) - totalExp;
+                return (
+                  <div className="p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] flex flex-wrap justify-between gap-2 font-mono">
+                    <span>Materials: PKR {matTotal.toLocaleString()}</span>
+                    <span className="font-bold">Total: PKR {totalExp.toLocaleString()}</span>
+                    <span className={remBudget < 0 ? "text-[#8C3B2B] font-bold" : "text-[#3F5E4D] font-bold"}>
+                      Remaining Budget: PKR {remBudget.toLocaleString()}
+                    </span>
+                  </div>
+                );
+              })()}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#D6CEC0]">
+                <button
+                  type="button"
+                  onClick={() => setExpModalTask(null)}
+                  className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] text-[#1E1D1B] font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="px-4 py-2 rounded-[4px] bg-[#14213D] text-[#F7F4EE] font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {isPending ? "Submitting..." : "Submit Expenditure Report"}
                 </button>
               </div>
             </form>

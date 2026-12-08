@@ -82,14 +82,14 @@ describe("Phase 2 — 9-Role RBAC & Department Authorization Matrix", () => {
     invoke: () => Promise<unknown>;
   }> = [
     {
-      name: "createStaffAccount (Admin only)",
-      allowedRoles: ["Admin"],
+      name: "createStaffAccount (Admin, Manager)",
+      allowedRoles: ["Admin", "Manager"],
       invoke: () => createStaffAccount(new FormData()),
     },
     {
-      name: "adjustStockAction (Admin, Manager)",
-      allowedRoles: ["Admin", "Manager"],
-      invoke: () => adjustStockAction({ itemId: 1, locationId: 1, movementType: "adjustment_in", quantity: 1, notes: "test" }),
+      name: "adjustStockAction (Admin, Manager, Chef, Housekeeping, Maintenance)",
+      allowedRoles: ["Admin", "Manager", "Chef", "Housekeeping", "Maintenance"],
+      invoke: () => adjustStockAction({ itemId: 1, locationId: 1, movementType: "wastage", quantity: 1, notes: "test" }),
     },
     {
       name: "approvePurchaseOrderAction (Admin, Manager)",

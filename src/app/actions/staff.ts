@@ -37,6 +37,27 @@ import {
   validateStaffPassword,
   sanitizeFreeText,
 } from "@/lib/validation";
+import {
+  getWorkforceStatusMap,
+  setWorkforceStatus,
+  getMaintenanceExpenditures,
+  getMaintenanceExpenditureByTaskId,
+  saveMaintenanceExpenditure,
+  getFineCategories,
+  updateFineCategoryAmount,
+  getLateCheckoutConfig,
+  updateLateCheckoutConfig,
+  getReservationExtensions,
+  addReservationExtension,
+  type WorkforceStatus,
+  type MaintenanceMaterialLine,
+} from "@/lib/operations-store";
+import { ensureAccountingSetup, postJournalEntry } from "@/lib/accounting";
+import { applyStockMovement } from "@/lib/inventory";
+import {
+  isReservationExpired,
+  calculateLateCheckoutPenalty,
+} from "@/lib/reservation-rules";
 
 // ─── RBAC Helpers ────────────────────────────────────────────────────────────
 
@@ -66,6 +87,7 @@ export async function requireRole(allowedRoles: string[]) {
 export async function findEligibleCleaner(
   txOrPrisma: any
 ): Promise<{ staff_id: number; full_name: string } | null> {
+  const statusMap = getWorkforceStatusMap();
   const activeCleaners = await txOrPrisma.staff.findMany({
     where: {
       is_active: true,
@@ -84,18 +106,71 @@ export async function findEligibleCleaner(
     },
   });
 
-  if (!activeCleaners || activeCleaners.length === 0) {
+  const eligible = (activeCleaners || []).filter(
+    (c: any) => statusMap[c.staff_id] !== "absent"
+  );
+
+  if (eligible.length === 0) {
     return null;
   }
 
-  // Workload balancing: least loaded active housekeeping staff member, tie-broken deterministically by staff_id
-  activeCleaners.sort((a: any, b: any) => {
+  // Workload balancing: prefer non-busy, least loaded active housekeeping staff, tie-broken by staff_id
+  eligible.sort((a: any, b: any) => {
+    const aBusy = statusMap[a.staff_id] === "busy" ? 1 : 0;
+    const bBusy = statusMap[b.staff_id] === "busy" ? 1 : 0;
+    if (aBusy !== bBusy) return aBusy - bBusy;
     const diff = a.housekeeping_tasks.length - b.housekeeping_tasks.length;
     if (diff !== 0) return diff;
     return a.staff_id - b.staff_id;
   });
 
-  const selected = activeCleaners[0];
+  const selected = eligible[0];
+  return {
+    staff_id: selected.staff_id,
+    full_name: `${selected.first_name} ${selected.last_name}`,
+  };
+}
+
+export async function findEligibleMaintenanceTech(
+  txOrPrisma: any
+): Promise<{ staff_id: number; full_name: string } | null> {
+  const statusMap = getWorkforceStatusMap();
+  const activeTechs = await txOrPrisma.staff.findMany({
+    where: {
+      is_active: true,
+      roles: {
+        role_name: { equals: "Maintenance" },
+      },
+    },
+    include: {
+      housekeeping_tasks: {
+        where: {
+          status: { in: ["pending", "in_progress"] },
+          notes: { startsWith: "[MAINTENANCE]" },
+        },
+        select: { task_id: true },
+      },
+    },
+  });
+
+  const eligible = (activeTechs || []).filter(
+    (t: any) => statusMap[t.staff_id] !== "absent"
+  );
+
+  if (eligible.length === 0) {
+    return null;
+  }
+
+  eligible.sort((a: any, b: any) => {
+    const aBusy = statusMap[a.staff_id] === "busy" ? 1 : 0;
+    const bBusy = statusMap[b.staff_id] === "busy" ? 1 : 0;
+    if (aBusy !== bBusy) return aBusy - bBusy;
+    const diff = a.housekeeping_tasks.length - b.housekeeping_tasks.length;
+    if (diff !== 0) return diff;
+    return a.staff_id - b.staff_id;
+  });
+
+  const selected = eligible[0];
   return {
     staff_id: selected.staff_id,
     full_name: `${selected.first_name} ${selected.last_name}`,
@@ -484,13 +559,43 @@ export async function checkInGuest(reservationId: number, roomId?: number) {
     }
 
     if (reservation.status === "cancelled") {
-      return { success: false, error: "Cannot record payment for a cancelled reservation." };
+      return { success: false, error: "Cannot check in a cancelled reservation." };
+    }
+
+    if (reservation.status === "no_show") {
+      return {
+        success: false,
+        error: "Cannot check in: this reservation has expired (No-Show) and cannot be reactivated.",
+      };
     }
 
     if (reservation.status !== "confirmed" && reservation.status !== "pending") {
       return {
         success: false,
         error: `Reservation cannot be checked in. Current status: '${reservation.status}'. Only pending or confirmed reservations can be checked in.`,
+      };
+    }
+
+    // Enforce Issue 18: if entire booked period has passed, expire to no_show and block check-in
+    if (reservation.check_out_date && isReservationExpired(reservation.check_out_date)) {
+      await prisma.reservations.update({
+        where: { reservation_id: reservationId },
+        data: {
+          status: "no_show",
+          cancel_reason:
+            "Automatically expired (No-Show): entire booked reservation period passed without check-in. Payment retained per hotel policy.",
+        },
+      });
+      logActivity(
+        session.full_name,
+        session.role_name,
+        "Reservation Expired (No-Show)",
+        `Blocked check-in for RES-${String(reservationId).padStart(4, "0")} because check-out date ${reservation.check_out_date.toISOString().slice(0, 10)} has passed. Marked as No-Show.`
+      );
+      revalidatePath("/staff/dashboard/reservations");
+      return {
+        success: false,
+        error: `Reservation RES-${String(reservationId).padStart(4, "0")} has expired (booked period ended ${reservation.check_out_date.toISOString().slice(0, 10)}). Marked as No-Show; payment is retained per policy.`,
       };
     }
 
@@ -661,11 +766,20 @@ export async function checkOutGuest(reservationId: number, roomId?: number) {
 
     const now = new Date();
     const checkoutTimeFormatted = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const lateConfig = getLateCheckoutConfig();
+    const latePenalty = reservation.check_out_date
+      ? calculateLateCheckoutPenalty(
+          reservation.check_out_date,
+          now,
+          Number(targetRr.rate_per_night),
+          lateConfig
+        )
+      : { isLate: false, minutesLate: 0, chargeableHours: 0, penaltyAmount: 0, reason: "" };
 
     // Execute atomic check-out transaction with extended 30s timeout
     await prisma.$transaction(
       async (tx) => {
-        // 1. Atomically close active stay (prevents concurrent double check-out)
+        // 1. Atomically close active stay FIRST (prevents concurrent double check-out)
         const closed = await tx.stays.updateMany({
           where: { stay_id: stay.stay_id, actual_check_out: null },
           data: {
@@ -675,6 +789,70 @@ export async function checkOutGuest(reservationId: number, roomId?: number) {
         });
         if (closed.count === 0) {
           throw new Error("This stay has already been checked out.");
+        }
+
+        // 2. Lock invoice, apply late-checkout penalty if applicable, and verify full settlement (Issues 2A & 19)
+        if (reservation.invoices || (latePenalty.isLate && latePenalty.penaltyAmount > 0)) {
+          const lockedInvoice = await lockInvoiceForReservation(
+            tx,
+            reservationId,
+            session.staff_id,
+            reservation.check_in_date,
+            reservation.check_out_date,
+            new Prisma.Decimal(targetRr.rate_per_night)
+          );
+
+          if (latePenalty.isLate && latePenalty.penaltyAmount > 0) {
+            const existingLateItem = await tx.invoice_items.findFirst({
+              where: {
+                invoice_id: lockedInvoice.invoice_id,
+                item_type: "penalty",
+                description: { startsWith: "Late checkout penalty" },
+              },
+            });
+
+            if (!existingLateItem) {
+              const penaltyDec = new Prisma.Decimal(latePenalty.penaltyAmount);
+              await tx.invoice_items.create({
+                data: {
+                  invoice_id: lockedInvoice.invoice_id,
+                  item_type: "penalty",
+                  description: latePenalty.reason.slice(0, 255),
+                  quantity: 1,
+                  unit_price: penaltyDec,
+                },
+              });
+              await tx.invoices.update({
+                where: { invoice_id: lockedInvoice.invoice_id },
+                data: {
+                  subtotal: lockedInvoice.subtotal.plus(penaltyDec),
+                  total_amount: lockedInvoice.total_amount.plus(penaltyDec),
+                },
+              });
+              await ensureAccountingSetup(tx, now);
+              await postJournalEntry(tx, {
+                entryDate: now,
+                sourceType: "late_checkout_penalty",
+                sourceId: lockedInvoice.invoice_id,
+                description: `${latePenalty.reason} — RES-${String(reservationId).padStart(4, "0")}`,
+                idempotencyKey: `LATE-CHK-${reservationId}-${stay.stay_id}`,
+                postedBy: session.staff_id,
+                lines: [
+                  { accountCode: "1200", debit: latePenalty.penaltyAmount, description: "Late checkout fee receivable" },
+                  { accountCode: "4030", credit: latePenalty.penaltyAmount, description: "Late checkout penalty revenue" },
+                ],
+              });
+            }
+          }
+
+          const latestSummary = await syncInvoiceStatus(tx, lockedInvoice.invoice_id);
+          if (latestSummary.remainingBalanceNum > 0) {
+            throw new Error(
+              `Checkout blocked: outstanding balance of PKR ${latestSummary.remainingBalanceNum.toLocaleString()} remains unpaid${
+                latePenalty.isLate ? " (including late checkout penalty)" : ""
+              }. Collect payment before finalizing checkout.`
+            );
+          }
         }
 
         // 2. Set room to cleaning
@@ -930,6 +1108,355 @@ export async function recordReservationPayment(
   } catch (err: any) {
     return { success: false, error: err.message || "Failed to record payment." };
   }
+}
+
+export async function getFineCategoriesAction() {
+  await requireRole(["Admin", "Manager", "Receptionist"]);
+  return getFineCategories();
+}
+
+export async function updateFineCategoryAction(code: string, defaultAmount: number, isActive = true) {
+  const session = await requireRole(["Admin"]);
+  if (!Number.isFinite(defaultAmount) || defaultAmount <= 0 || defaultAmount > 10000000) {
+    return { success: false, error: "Fine amount must be a positive number." };
+  }
+  const updated = updateFineCategoryAmount(code, defaultAmount, isActive);
+  logActivity(
+    session.full_name,
+    session.role_name,
+    "Fine Category Updated",
+    `Updated fine category '${code}' default amount to PKR ${defaultAmount.toLocaleString()}.`
+  );
+  revalidatePath("/staff/dashboard/reservations");
+  return { success: true, categories: updated };
+}
+
+export async function getLateCheckoutConfigAction() {
+  await requireRole(["Admin", "Manager", "Receptionist"]);
+  return getLateCheckoutConfig();
+}
+
+export async function updateLateCheckoutConfigAction(next: {
+  checkoutTime?: string;
+  gracePeriodMinutes?: number;
+  hourlyRatePercent?: number;
+  maxHourlyHours?: number;
+  fullNightAfterHours?: number;
+}) {
+  const session = await requireRole(["Admin"]);
+  const updated = updateLateCheckoutConfig(next);
+  logActivity(
+    session.full_name,
+    session.role_name,
+    "Late Checkout Rule Updated",
+    `Updated late checkout config: ${updated.checkoutTime}, ${updated.gracePeriodMinutes}m grace, ${updated.hourlyRatePercent}%/hr.`
+  );
+  revalidatePath("/staff/dashboard/reservations");
+  return { success: true, config: updated };
+}
+
+export async function addGuestFine(
+  reservationId: number,
+  input: {
+    categoryCode: string;
+    reason: string;
+    customAmount?: number;
+  }
+) {
+  try {
+    const session = await requireRole(["Admin", "Manager", "Receptionist"]);
+
+    const reasonVal = sanitizeFreeText(input.reason, 200, "Fine reason");
+    if (!reasonVal.isValid || !reasonVal.sanitized || reasonVal.sanitized.length < 3) {
+      return { success: false, error: reasonVal.error || "A detailed reason or note is required for a fine." };
+    }
+    const cleanReason = reasonVal.sanitized;
+
+    const categories = getFineCategories();
+    const cat = categories.find((c) => c.code === input.categoryCode && c.isActive);
+    if (!cat) {
+      return { success: false, error: "Selected fine category is invalid or inactive." };
+    }
+
+    // Receptionists must use predefined category amount; Admin/Manager may override if customAmount > 0
+    const isSupervisor = ["admin", "manager"].includes(session.role_name.toLowerCase());
+    const fineAmount =
+      isSupervisor && input.customAmount && Number(input.customAmount) > 0
+        ? Number(input.customAmount)
+        : cat.defaultAmount;
+
+    if (!Number.isFinite(fineAmount) || fineAmount <= 0 || fineAmount > 10000000) {
+      return { success: false, error: "Fine amount must be a positive number." };
+    }
+
+    const reservation = await prisma.reservations.findUnique({
+      where: { reservation_id: reservationId },
+      include: { guests: true, reservation_rooms: true },
+    });
+    if (!reservation) return { success: false, error: "Reservation not found." };
+    if (["cancelled", "no_show"].includes(reservation.status)) {
+      return { success: false, error: `Cannot add fine to a '${reservation.status}' reservation.` };
+    }
+
+    const fineDescription = `[Fine: ${cat.label}] ${cleanReason} (Added by ${session.full_name})`.slice(0, 255);
+    const primaryRr = reservation.reservation_rooms[0];
+    const primaryRate = primaryRr ? new Prisma.Decimal(primaryRr.rate_per_night) : new Prisma.Decimal(0);
+    const fineDec = new Prisma.Decimal(fineAmount);
+
+    const summary = await prisma.$transaction(
+      async (tx) => {
+        const lockedInvoice = await lockInvoiceForReservation(
+          tx,
+          reservationId,
+          session.staff_id,
+          reservation.check_in_date,
+          reservation.check_out_date,
+          primaryRate
+        );
+
+        // Duplicate fine guard: prevent identical category + reason on same invoice
+        const existingDup = await tx.invoice_items.findFirst({
+          where: {
+            invoice_id: lockedInvoice.invoice_id,
+            item_type: "penalty",
+            description: { startsWith: `[Fine: ${cat.label}] ${cleanReason}` },
+          },
+        });
+        if (existingDup) {
+          throw new Error(`Duplicate fine prevented: '${cat.label}' with this reason is already recorded on this invoice.`);
+        }
+
+        const createdItem = await tx.invoice_items.create({
+          data: {
+            invoice_id: lockedInvoice.invoice_id,
+            item_type: "penalty",
+            description: fineDescription,
+            quantity: 1,
+            unit_price: fineDec,
+          },
+        });
+
+        await tx.invoices.update({
+          where: { invoice_id: lockedInvoice.invoice_id },
+          data: {
+            subtotal: lockedInvoice.subtotal.plus(fineDec),
+            total_amount: lockedInvoice.total_amount.plus(fineDec),
+          },
+        });
+
+        const now = new Date();
+        await ensureAccountingSetup(tx, now);
+        await postJournalEntry(tx, {
+          entryDate: now,
+          sourceType: "guest_fine",
+          sourceId: createdItem.item_id,
+          description: `${fineDescription} — RES-${String(reservationId).padStart(4, "0")}`,
+          idempotencyKey: `FINE-${lockedInvoice.invoice_id}-${createdItem.item_id}`,
+          postedBy: session.staff_id,
+          lines: [
+            { accountCode: "1200", debit: fineAmount, description: `Guest fine receivable (${cat.label})` },
+            { accountCode: "4030", credit: fineAmount, description: `Fines & penalty revenue (${cat.label})` },
+          ],
+        });
+
+        return await syncInvoiceStatus(tx, lockedInvoice.invoice_id);
+      },
+      { maxWait: 20000, timeout: 30000 }
+    );
+
+    logActivity(
+      session.full_name,
+      session.role_name,
+      "Guest Fine Added",
+      `Added ${cat.label} fine (PKR ${fineAmount.toLocaleString()}) to RES-${String(reservationId).padStart(4, "0")}: ${cleanReason}`
+    );
+
+    revalidatePath("/staff/dashboard/reservations");
+    revalidatePath("/staff/dashboard/accounting");
+    revalidatePath("/staff/dashboard/reports");
+
+    return {
+      success: true,
+      message: `Fine '${cat.label}' of PKR ${fineAmount.toLocaleString()} added. Remaining balance: PKR ${summary.remainingBalanceNum.toLocaleString()}.`,
+      summary,
+    };
+  } catch (err: any) {
+    return { success: false, error: err.message || "Failed to add guest fine." };
+  }
+}
+
+export async function extendGuestStay(
+  reservationId: number,
+  newCheckOutDateStr: string,
+  reason?: string
+) {
+  try {
+    const session = await requireRole(["Admin", "Manager", "Receptionist"]);
+
+    if (!newCheckOutDateStr) {
+      return { success: false, error: "New check-out date is required." };
+    }
+    const newCheckOut = new Date(`${newCheckOutDateStr.slice(0, 10)}T00:00:00.000Z`);
+    if (isNaN(newCheckOut.getTime())) {
+      return { success: false, error: "Invalid check-out date." };
+    }
+
+    const reservation = await prisma.reservations.findUnique({
+      where: { reservation_id: reservationId },
+      include: {
+        guests: true,
+        reservation_rooms: { include: { rooms: true } },
+      },
+    });
+    if (!reservation) return { success: false, error: "Reservation not found." };
+    if (!["confirmed", "checked_in", "pending"].includes(reservation.status)) {
+      return { success: false, error: `Cannot extend reservation with status '${reservation.status}'.` };
+    }
+
+    const prevCheckOut = new Date(reservation.check_out_date);
+    if (newCheckOut <= prevCheckOut) {
+      return { success: false, error: "New check-out date must be strictly after the current check-out date." };
+    }
+
+    const addedNights = Math.round((newCheckOut.getTime() - prevCheckOut.getTime()) / (1000 * 60 * 60 * 24));
+    if (addedNights < 1 || addedNights > 90) {
+      return { success: false, error: "Extension must be between 1 and 90 nights." };
+    }
+
+    const roomIds = reservation.reservation_rooms.map((rr) => rr.room_id);
+    if (roomIds.length === 0) {
+      return { success: false, error: "No rooms assigned to this reservation." };
+    }
+
+    // Check maintenance blocks & overlapping reservations in [prevCheckOut, newCheckOut)
+    const maintRooms = reservation.reservation_rooms.filter((rr) => rr.rooms.status === "maintenance");
+    if (maintRooms.length > 0) {
+      return {
+        success: false,
+        error: `Cannot extend stay: Room ${maintRooms[0].rooms.room_number} has an active maintenance block.`,
+      };
+    }
+
+    const conflicting = await prisma.reservation_rooms.findFirst({
+      where: {
+        room_id: { in: roomIds },
+        reservation_id: { not: reservationId },
+        reservations: {
+          status: { in: ["pending", "confirmed", "checked_in"] },
+          check_in_date: { lt: newCheckOut },
+          check_out_date: { gt: prevCheckOut },
+        },
+      },
+      include: { rooms: true },
+    });
+
+    if (conflicting) {
+      return {
+        success: false,
+        error: `Extension blocked: Room ${conflicting.rooms.room_number} has another confirmed reservation during the extended dates.`,
+      };
+    }
+
+    const totalNightlyRate = reservation.reservation_rooms.reduce(
+      (sum, rr) => sum.plus(new Prisma.Decimal(rr.rate_per_night)),
+      new Prisma.Decimal(0)
+    );
+    const additionalChargeDec = totalNightlyRate.times(addedNights);
+    const additionalChargeNum = additionalChargeDec.toNumber();
+    const prevDateStr = prevCheckOut.toISOString().slice(0, 10);
+    const newDateStr = newCheckOut.toISOString().slice(0, 10);
+
+    const summary = await prisma.$transaction(
+      async (tx) => {
+        const lockedInvoice = await lockInvoiceForReservation(
+          tx,
+          reservationId,
+          session.staff_id,
+          reservation.check_in_date,
+          prevCheckOut,
+          totalNightlyRate
+        );
+
+        await tx.reservations.update({
+          where: { reservation_id: reservationId },
+          data: { check_out_date: newCheckOut },
+        });
+
+        const extItem = await tx.invoice_items.create({
+          data: {
+            invoice_id: lockedInvoice.invoice_id,
+            item_type: "room",
+            description: `Stay Extension (+${addedNights} night${addedNights > 1 ? "s" : ""}: ${prevDateStr} to ${newDateStr})`,
+            quantity: addedNights,
+            unit_price: totalNightlyRate,
+          },
+        });
+
+        await tx.invoices.update({
+          where: { invoice_id: lockedInvoice.invoice_id },
+          data: {
+            subtotal: lockedInvoice.subtotal.plus(additionalChargeDec),
+            total_amount: lockedInvoice.total_amount.plus(additionalChargeDec),
+          },
+        });
+
+        const now = new Date();
+        await ensureAccountingSetup(tx, now);
+        await postJournalEntry(tx, {
+          entryDate: now,
+          sourceType: "stay_extension",
+          sourceId: extItem.item_id,
+          description: `Stay Extension RES-${String(reservationId).padStart(4, "0")} (+${addedNights} nights)`,
+          idempotencyKey: `EXT-${reservationId}-${extItem.item_id}`,
+          postedBy: session.staff_id,
+          lines: [
+            { accountCode: "1200", debit: additionalChargeNum, description: "Room extension receivable" },
+            { accountCode: "4010", credit: additionalChargeNum, description: "Room revenue (stay extension)" },
+          ],
+        });
+
+        return await syncInvoiceStatus(tx, lockedInvoice.invoice_id);
+      },
+      { maxWait: 20000, timeout: 30000 }
+    );
+
+    addReservationExtension({
+      extensionId: `EXT-${reservationId}-${Date.now()}`,
+      reservationId,
+      previousCheckOutDate: prevDateStr,
+      newCheckOutDate: newDateStr,
+      addedNights,
+      additionalCharge: additionalChargeNum,
+      extendedByStaffId: session.staff_id,
+      extendedByName: session.full_name,
+      reason: reason?.trim() || undefined,
+      extendedAt: new Date().toISOString(),
+    });
+
+    logActivity(
+      session.full_name,
+      session.role_name,
+      "Stay Extended",
+      `Extended RES-${String(reservationId).padStart(4, "0")} (${reservation.guests.first_name} ${reservation.guests.last_name}) by ${addedNights} night(s) to ${newDateStr}. Additional charge: PKR ${additionalChargeNum.toLocaleString()}.`
+    );
+
+    revalidatePath("/staff/dashboard/reservations");
+    revalidatePath("/staff/dashboard/accounting");
+    revalidatePath("/staff/dashboard/reports");
+
+    return {
+      success: true,
+      message: `Stay extended by ${addedNights} night(s) until ${newDateStr}. Added PKR ${additionalChargeNum.toLocaleString()} to invoice.`,
+      summary,
+    };
+  } catch (err: any) {
+    return { success: false, error: err.message || "Failed to extend guest stay." };
+  }
+}
+
+export async function getReservationExtensionHistoryAction(reservationId: number) {
+  await requireRole(["Admin", "Manager", "Receptionist"]);
+  return getReservationExtensions(reservationId);
 }
 
 // ─── Post Incidental / Service Charge ────────────────────────────────────────
@@ -1562,8 +2089,8 @@ export async function getHousekeepingDashboardData() {
     await prisma.housekeeping_tasks.createMany({ data: missingCleaningTasks });
   }
 
-  // 2. Fetch all cleaning tasks and rooms awaiting maintenance in parallel
-  const [allTasks, roomsWaitingForMaintenance] = await Promise.all([
+  // 2. Fetch all cleaning tasks, rooms awaiting maintenance, and eligible Housekeeping staff
+  const [allTasks, roomsWaitingForMaintenance, hkStaff] = await Promise.all([
     prisma.housekeeping_tasks.findMany({
       where: {
         NOT: { notes: { startsWith: "[MAINTENANCE]" } },
@@ -1584,7 +2111,33 @@ export async function getHousekeepingDashboardData() {
       include: { room_types: true },
       orderBy: { room_number: "asc" },
     }),
+    prisma.staff.findMany({
+      where: {
+        is_active: true,
+        roles: { role_name: { equals: "Housekeeping" } },
+      },
+      include: {
+        housekeeping_tasks: {
+          where: {
+            status: { in: ["pending", "in_progress"] },
+            NOT: { notes: { startsWith: "[MAINTENANCE]" } },
+          },
+          select: { task_id: true },
+        },
+      },
+      orderBy: { staff_id: "asc" },
+    }),
   ]);
+
+  const statusMap = getWorkforceStatusMap();
+  const eligibleEmployees = hkStaff.map((s) => ({
+    staff_id: s.staff_id,
+    full_name: `${s.first_name} ${s.last_name}`,
+    active_tasks: s.housekeeping_tasks.length,
+    workforce_status:
+      statusMap[s.staff_id] ??
+      (s.housekeeping_tasks.length > 0 ? ("assigned" as WorkforceStatus) : ("available" as WorkforceStatus)),
+  }));
 
   const pendingTasks = allTasks.filter(
     (t) => t.status === "pending" && t.rooms?.status !== "maintenance"
@@ -1613,6 +2166,7 @@ export async function getHousekeepingDashboardData() {
       status: r.status,
       notes: r.notes,
     })),
+    eligibleEmployees,
     notifications,
   };
 }
@@ -1647,7 +2201,9 @@ export async function startCleaningTask(taskId: number) {
     where: { task_id: taskId },
     data: {
       status: "in_progress",
-      assigned_to: session.staff_id,
+      ...(session.role_name.toLowerCase() === "housekeeping"
+        ? { assigned_to: session.staff_id }
+        : {}),
     },
   });
 
@@ -1701,7 +2257,9 @@ export async function completeCleaningTask(taskId: number) {
       data: {
         status: "done",
         completed_at: new Date(),
-        assigned_to: session.staff_id,
+        ...(session.role_name.toLowerCase() === "housekeeping"
+          ? { assigned_to: session.staff_id }
+          : {}),
       },
     });
     if (updated.count === 0) {
@@ -1773,6 +2331,13 @@ export async function assignHousekeepingTask(taskId: number, staffId: number) {
     return { success: false, error: "Target cleaner is invalid or inactive." };
   }
 
+  if (targetStaff.roles.role_name.toLowerCase() !== "housekeeping") {
+    return {
+      success: false,
+      error: `Invalid assignment: ${targetStaff.first_name} ${targetStaff.last_name} (${targetStaff.roles.role_name}) is not an eligible Housekeeping employee.`,
+    };
+  }
+
   await prisma.housekeeping_tasks.update({
     where: { task_id: taskId },
     data: {
@@ -1828,28 +2393,57 @@ export async function getMaintenanceDashboardData() {
     }
   }
 
-  // 2. Fetch all maintenance tasks
-  const allMaintTasks = await prisma.housekeeping_tasks.findMany({
-    where: {
-      notes: { startsWith: "[MAINTENANCE]" },
-    },
-    include: {
-      rooms: {
-        include: { room_types: true },
+  // 2. Fetch all maintenance tasks and eligible Maintenance technicians
+  const [allMaintTasks, maintStaff] = await Promise.all([
+    prisma.housekeeping_tasks.findMany({
+      where: {
+        notes: { startsWith: "[MAINTENANCE]" },
       },
-      staff: {
-        select: { staff_id: true, first_name: true, last_name: true },
+      include: {
+        rooms: {
+          include: { room_types: true },
+        },
+        staff: {
+          select: { staff_id: true, first_name: true, last_name: true },
+        },
       },
-    },
-    orderBy: { created_at: "desc" },
-    take: 100,
-  });
+      orderBy: { created_at: "desc" },
+      take: 100,
+    }),
+    prisma.staff.findMany({
+      where: {
+        is_active: true,
+        roles: { role_name: { equals: "Maintenance" } },
+      },
+      include: {
+        housekeeping_tasks: {
+          where: {
+            status: { in: ["pending", "in_progress"] },
+            notes: { startsWith: "[MAINTENANCE]" },
+          },
+          select: { task_id: true },
+        },
+      },
+      orderBy: { staff_id: "asc" },
+    }),
+  ]);
+
+  const statusMap = getWorkforceStatusMap();
+  const eligibleEmployees = maintStaff.map((s) => ({
+    staff_id: s.staff_id,
+    full_name: `${s.first_name} ${s.last_name}`,
+    active_tasks: s.housekeeping_tasks.length,
+    workforce_status:
+      statusMap[s.staff_id] ??
+      (s.housekeeping_tasks.length > 0 ? ("assigned" as WorkforceStatus) : ("available" as WorkforceStatus)),
+  }));
 
   const pendingRepairs = allMaintTasks.filter((t) => t.status === "pending");
   const inProgressRepairs = allMaintTasks.filter((t) => t.status === "in_progress");
   const completedRepairs = allMaintTasks.filter((t) => t.status === "done");
 
   const notifications = getNotificationsForRole("maintenance");
+  const expenditures = getMaintenanceExpenditures();
 
   return {
     pendingRepairs: pendingRepairs.map(formatMaintTask),
@@ -1863,6 +2457,8 @@ export async function getMaintenanceDashboardData() {
       status: r.status,
       notes: r.notes,
     })),
+    eligibleEmployees,
+    expenditures,
     notifications,
   };
 }
@@ -1958,11 +2554,14 @@ export async function reportMaintenanceIssue(
     session.full_name
   })`.slice(0, 255);
 
-  // 1. Create maintenance task
-  await prisma.housekeeping_tasks.create({
+  const assignedTech = await findEligibleMaintenanceTech(prisma);
+
+  // 1. Create maintenance task (auto-assigned to least-loaded available Maintenance employee)
+  const createdTask = await prisma.housekeeping_tasks.create({
     data: {
       room_id: roomId,
       status: "pending",
+      assigned_to: assignedTech ? assignedTech.staff_id : null,
       notes: taskNote,
     },
   });
@@ -1980,9 +2579,13 @@ export async function reportMaintenanceIssue(
   addNotification(
     "maintenance",
     `Maintenance Required: Room ${room.room_number}`,
-    `Room ${room.room_number} – ${cleanDescription} (Priority: ${severity.toUpperCase()})`,
+    `Room ${room.room_number} – ${cleanDescription} (Priority: ${severity.toUpperCase()})${
+      assignedTech ? ` · Assigned to ${assignedTech.full_name}` : " · Unassigned"
+    }`,
     "maintenance",
-    room.room_number
+    room.room_number,
+    undefined,
+    createdTask.task_id
   );
 
   logActivity(
@@ -2014,7 +2617,9 @@ export async function startMaintenanceTask(taskId: number) {
       where: { task_id: taskId },
       data: {
         status: "in_progress",
-        assigned_to: session.staff_id,
+        ...(session.role_name.toLowerCase() === "maintenance"
+          ? { assigned_to: session.staff_id }
+          : {}),
       },
     });
 
@@ -2070,7 +2675,9 @@ export async function completeMaintenanceTask(
         data: {
           status: "done",
           completed_at: new Date(),
-          assigned_to: session.staff_id,
+          ...(session.role_name.toLowerCase() === "maintenance"
+            ? { assigned_to: session.staff_id }
+            : {}),
           notes: updatedNotes,
         },
       });
@@ -2097,10 +2704,12 @@ export async function completeMaintenanceTask(
       } else if (otherCleaning.length > 0) {
         nextStatus = "cleaning";
       } else if (requestCleaningAfterRepair) {
+        const cleaner = await findEligibleCleaner(tx);
         await tx.housekeeping_tasks.create({
           data: {
             room_id: task.room_id,
             status: "pending",
+            assigned_to: cleaner ? cleaner.staff_id : null,
             notes: `Post-repair cleaning turnover for Room ${task.rooms.room_number}. Clean debris, dust, and sanitize following completed repair.`,
           },
         });
@@ -2253,6 +2862,310 @@ export async function requestCleaningFromMaintenance(roomId: number, comment?: s
   }
 }
 
+export async function assignMaintenanceTask(taskId: number, staffId: number) {
+  const session = await requireRole(["Admin", "Manager", "Maintenance"]);
+
+  const task = await prisma.housekeeping_tasks.findUnique({
+    where: { task_id: taskId },
+    include: { rooms: true },
+  });
+
+  if (!task || !task.notes?.startsWith("[MAINTENANCE]")) {
+    return { success: false, error: "Maintenance task not found." };
+  }
+
+  if (session.role_name.toLowerCase() === "maintenance" && staffId !== session.staff_id) {
+    return { success: false, error: "Unauthorized: Maintenance staff can only self-assign tasks." };
+  }
+
+  const targetStaff = await prisma.staff.findUnique({
+    where: { staff_id: staffId },
+    include: { roles: true },
+  });
+
+  if (!targetStaff || !targetStaff.is_active) {
+    return { success: false, error: "Target technician is invalid or inactive." };
+  }
+
+  if (targetStaff.roles.role_name.toLowerCase() !== "maintenance") {
+    return {
+      success: false,
+      error: `Invalid assignment: ${targetStaff.first_name} ${targetStaff.last_name} (${targetStaff.roles.role_name}) is not an eligible Maintenance employee.`,
+    };
+  }
+
+  await prisma.housekeeping_tasks.update({
+    where: { task_id: taskId },
+    data: { assigned_to: staffId },
+  });
+
+  addNotification(
+    "maintenance",
+    `Maintenance Task Assigned: Room ${task.rooms.room_number}`,
+    `Task #${taskId} for Room ${task.rooms.room_number} assigned to ${targetStaff.first_name} ${targetStaff.last_name}.`,
+    "maintenance",
+    task.rooms.room_number,
+    undefined,
+    taskId
+  );
+
+  logActivity(
+    session.full_name,
+    session.role_name,
+    "Maintenance Task Assigned",
+    `Assigned maintenance task #${taskId} for Room ${task.rooms.room_number} to ${targetStaff.first_name} ${targetStaff.last_name}.`,
+    task.rooms.room_number
+  );
+
+  revalidatePath("/staff/dashboard/maintenance");
+  return { success: true };
+}
+
+export async function updateEmployeeWorkforceStatus(
+  staffId: number,
+  status: WorkforceStatus
+) {
+  try {
+    const session = await requireRole(["Admin", "Manager"]);
+    const validStatuses: WorkforceStatus[] = ["available", "busy", "absent", "assigned"];
+    if (!validStatuses.includes(status)) {
+      return { success: false, error: "Invalid workforce status." };
+    }
+
+    const target = await prisma.staff.findUnique({
+      where: { staff_id: staffId },
+      include: { roles: true },
+    });
+    if (!target || !target.is_active) {
+      return { success: false, error: "Active staff member not found." };
+    }
+
+    const roleLower = target.roles.role_name.toLowerCase();
+    if (roleLower !== "housekeeping" && roleLower !== "maintenance") {
+      return { success: false, error: "Workforce availability applies to Housekeeping and Maintenance staff." };
+    }
+
+    setWorkforceStatus(staffId, status);
+
+    let redistributedCount = 0;
+    if (status === "absent") {
+      const pendingTasks = await prisma.housekeeping_tasks.findMany({
+        where: {
+          assigned_to: staffId,
+          status: "pending",
+        },
+        include: { rooms: true },
+      });
+
+      for (const task of pendingTasks) {
+        const isMaint = Boolean(task.notes?.startsWith("[MAINTENANCE]"));
+        const replacement = isMaint
+          ? await findEligibleMaintenanceTech(prisma)
+          : await findEligibleCleaner(prisma);
+
+        await prisma.housekeeping_tasks.update({
+          where: { task_id: task.task_id },
+          data: { assigned_to: replacement ? replacement.staff_id : null },
+        });
+        redistributedCount++;
+
+        addNotification(
+          isMaint ? "maintenance" : "housekeeping",
+          `Task #${task.task_id} Redistributed`,
+          `${target.first_name} ${target.last_name} is marked Absent. Room ${task.rooms.room_number} reassigned to ${
+            replacement ? replacement.full_name : "Unassigned Queue"
+          }.`,
+          isMaint ? "maintenance" : "cleaning",
+          task.rooms.room_number,
+          undefined,
+          task.task_id
+        );
+      }
+    }
+
+    logActivity(
+      session.full_name,
+      session.role_name,
+      "Workforce Status Updated",
+      `Set ${target.first_name} ${target.last_name} (${target.roles.role_name}) status to '${status}'.${
+        redistributedCount > 0 ? ` Redistributed ${redistributedCount} pending task(s).` : ""
+      }`
+    );
+
+    revalidatePath("/staff/dashboard/housekeeping");
+    revalidatePath("/staff/dashboard/maintenance");
+    return {
+      success: true,
+      redistributedCount,
+      message: `Updated ${target.first_name} ${target.last_name} to '${status}'.${
+        redistributedCount > 0 ? ` ${redistributedCount} pending task(s) redistributed.` : ""
+      }`,
+    };
+  } catch (err: any) {
+    return { success: false, error: err.message || "Failed to update workforce status." };
+  }
+}
+
+export async function submitMaintenanceExpenditureReport(input: {
+  taskId: number;
+  materials: MaintenanceMaterialLine[];
+  labourCost: number;
+  serviceCost: number;
+  approvedBudget: number;
+  receiptRef: string;
+  notes?: string;
+}) {
+  try {
+    const session = await requireRole(["Admin", "Manager", "Maintenance"]);
+
+    if (!Number.isInteger(input.taskId) || input.taskId <= 0) {
+      return { success: false, error: "Valid maintenance task ID is required." };
+    }
+    if (!input.receiptRef || input.receiptRef.trim().length < 2) {
+      return { success: false, error: "Receipt or supporting evidence reference is required." };
+    }
+
+    const existing = getMaintenanceExpenditureByTaskId(input.taskId);
+    if (existing) {
+      return {
+        success: false,
+        error: `Expenditure report already submitted for task #${input.taskId} (Ref: ${existing.reportId}).`,
+      };
+    }
+
+    const task = await prisma.housekeeping_tasks.findUnique({
+      where: { task_id: input.taskId },
+      include: { rooms: true },
+    });
+    if (!task || !task.notes?.startsWith("[MAINTENANCE]")) {
+      return { success: false, error: "Maintenance task not found." };
+    }
+
+    const cleanMaterials = (input.materials || []).filter(
+      (m) => m.name && m.name.trim().length > 0 && Number(m.quantity) > 0 && Number(m.unitPrice) >= 0
+    );
+    const materialsTotal = cleanMaterials.reduce(
+      (sum, m) => sum + Number(m.quantity) * Number(m.unitPrice),
+      0
+    );
+    const labourCost = Math.max(0, Number(input.labourCost) || 0);
+    const serviceCost = Math.max(0, Number(input.serviceCost) || 0);
+    const totalExpenditure = Number((materialsTotal + labourCost + serviceCost).toFixed(2));
+    const approvedBudget = Math.max(0, Number(input.approvedBudget) || 0);
+    const remainingBudget = Number((approvedBudget - totalExpenditure).toFixed(2));
+
+    if (totalExpenditure <= 0) {
+      return { success: false, error: "Total expenditure must be greater than zero." };
+    }
+
+    const txResult = await prisma.$transaction(async (tx) => {
+      const now = new Date();
+      await ensureAccountingSetup(tx, now);
+
+      // Post balanced expense journal entry (idempotent per taskId)
+      const je = await postJournalEntry(tx, {
+        entryDate: now,
+        sourceType: "maintenance_expenditure",
+        sourceId: input.taskId,
+        description: `Maintenance Expenditure — Room ${task.rooms.room_number} (Task #${input.taskId}, Receipt: ${input.receiptRef.trim()})`,
+        idempotencyKey: `MAINT-EXP-${input.taskId}`,
+        postedBy: session.staff_id,
+        lines: [
+          {
+            accountCode: "5100",
+            debit: totalExpenditure,
+            description: `Materials (${materialsTotal.toFixed(2)}) + Labour (${labourCost.toFixed(2)}) + Service (${serviceCost.toFixed(2)})`,
+          },
+          {
+            accountCode: "1010",
+            credit: totalExpenditure,
+            description: `Maintenance expenditure settlement (Receipt ${input.receiptRef.trim()})`,
+          },
+        ],
+      });
+
+      // Record room direct cost for room profitability
+      await tx.room_direct_costs.create({
+        data: {
+          room_id: task.room_id,
+          cost_date: now,
+          source_type: "maintenance_expenditure",
+          source_id: input.taskId,
+          description: `Repair Task #${input.taskId}: ${input.receiptRef.trim()}`,
+          amount: totalExpenditure,
+          created_by: session.staff_id,
+        },
+      });
+
+      // Deduct linked central inventory materials if specified
+      for (let i = 0; i < cleanMaterials.length; i++) {
+        const mat = cleanMaterials[i];
+        if (mat.inventoryItemId && mat.locationId) {
+          await applyStockMovement(tx, {
+            itemId: mat.inventoryItemId,
+            locationId: mat.locationId,
+            movementType: "consumption",
+            quantityDelta: -Math.abs(Number(mat.quantity)),
+            unitCost: Number(mat.unitPrice),
+            referenceNo: input.receiptRef.trim(),
+            sourceType: "maintenance_expenditure",
+            sourceId: input.taskId,
+            idempotencyKey: `MAINT-MAT-${input.taskId}-${i}`,
+            notes: `Maintenance Task #${input.taskId} Room ${task.rooms.room_number}`,
+            createdBy: session.staff_id,
+          });
+        }
+      }
+
+      return je.entry_id;
+    });
+
+    const report = {
+      reportId: `MEXP-${input.taskId}-${Date.now()}`,
+      taskId: input.taskId,
+      roomId: task.room_id,
+      roomNumber: task.rooms.room_number,
+      submittedByStaffId: session.staff_id,
+      submittedByName: session.full_name,
+      materials: cleanMaterials,
+      materialsTotal: Number(materialsTotal.toFixed(2)),
+      labourCost,
+      serviceCost,
+      totalExpenditure,
+      approvedBudget,
+      remainingBudget,
+      receiptRef: input.receiptRef.trim(),
+      notes: input.notes?.trim() || undefined,
+      journalEntryId: txResult,
+      submittedAt: new Date().toISOString(),
+    };
+
+    saveMaintenanceExpenditure(report);
+
+    const notifMsg = `Room ${task.rooms.room_number} (Task #${input.taskId}): Total PKR ${totalExpenditure.toLocaleString()} (Budget: PKR ${approvedBudget.toLocaleString()}, Remaining: PKR ${remainingBudget.toLocaleString()}). Receipt: ${report.receiptRef}`;
+    addNotification("admin", "Maintenance Expenditure Submitted", notifMsg, "maintenance", task.rooms.room_number, undefined, input.taskId);
+    addNotification("manager", "Maintenance Expenditure Submitted", notifMsg, "maintenance", task.rooms.room_number, undefined, input.taskId);
+    addNotification("accountant", "Maintenance Expenditure Recorded", notifMsg, "maintenance", task.rooms.room_number, undefined, input.taskId);
+
+    logActivity(
+      session.full_name,
+      session.role_name,
+      "Maintenance Expenditure Submitted",
+      `Submitted expenditure report ${report.reportId} for Room ${task.rooms.room_number}: PKR ${totalExpenditure.toLocaleString()}.`,
+      task.rooms.room_number
+    );
+
+    revalidatePath("/staff/dashboard/maintenance");
+    revalidatePath("/staff/dashboard/accounting");
+    revalidatePath("/staff/dashboard/reports");
+    revalidatePath("/staff/dashboard/inventory");
+
+    return { success: true, report };
+  } catch (err: any) {
+    return { success: false, error: err.message || "Failed to submit maintenance expenditure report." };
+  }
+}
+
 // ─── Staff Management (Admin Only) ──────────────────────────────────────────
 
 export async function getStaffMembers() {
@@ -2289,7 +3202,7 @@ export async function getStaffMembers() {
 }
 
 export async function createStaffAccount(formData: FormData) {
-  const session = await requireRole(["Admin"]);
+  const session = await requireRole(["Admin", "Manager"]);
 
   const username = formData.get("username")?.toString();
   const password = formData.get("password")?.toString();
@@ -2359,6 +3272,16 @@ export async function createStaffAccount(formData: FormData) {
     return { success: false, error: "Selected role does not exist or is not assignable." };
   }
 
+  if (
+    session.role_name.toLowerCase() === "manager" &&
+    targetRole.role_name.toLowerCase() === "admin"
+  ) {
+    return {
+      success: false,
+      error: "Access denied: Managers cannot create or assign Admin-level accounts.",
+    };
+  }
+
   const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
 
   let newStaff;
@@ -2392,9 +3315,9 @@ export async function createStaffAccount(formData: FormData) {
 
   logActivity(
     session.full_name,
-    "Admin",
+    session.role_name,
     "Staff Account Created",
-    `Created new staff account for ${firstName} ${lastName} (@${username}) with role ${newStaff.roles.role_name}.`
+    `Created new staff account for ${cleanFirstName} ${cleanLastName} (@${cleanUsername}) with role ${newStaff.roles.role_name}.`
   );
 
   revalidatePath("/staff/dashboard/staff");
@@ -2402,10 +3325,10 @@ export async function createStaffAccount(formData: FormData) {
 }
 
 export async function toggleStaffActive(targetStaffId: number) {
-  const session = await requireRole(["Admin"]);
+  const session = await requireRole(["Admin", "Manager"]);
 
   if (session.staff_id === targetStaffId) {
-    return { success: false, error: "Cannot disable your own administrator account." };
+    return { success: false, error: "Cannot disable your own account." };
   }
 
   if (targetStaffId === 1) {
@@ -2414,9 +3337,20 @@ export async function toggleStaffActive(targetStaffId: number) {
 
   const target = await prisma.staff.findUnique({
     where: { staff_id: targetStaffId },
+    include: { roles: true },
   });
 
   if (!target) return { success: false, error: "Staff member not found." };
+
+  if (
+    session.role_name.toLowerCase() === "manager" &&
+    target.roles.role_name.toLowerCase() === "admin"
+  ) {
+    return {
+      success: false,
+      error: "Access denied: Managers cannot modify Admin-level accounts.",
+    };
+  }
 
   await prisma.staff.update({
     where: { staff_id: targetStaffId },
@@ -2425,7 +3359,7 @@ export async function toggleStaffActive(targetStaffId: number) {
 
   logActivity(
     session.full_name,
-    "Admin",
+    session.role_name,
     "Staff Status Toggled",
     `${target.is_active ? "Deactivated" : "Activated"} staff account #${targetStaffId} (@${target.username}).`
   );
@@ -2434,7 +3368,58 @@ export async function toggleStaffActive(targetStaffId: number) {
   return { success: true };
 }
 
-export async function adminResetStaffPassword(targetStaffId: number, newPassword: string) {
+export async function updateStaffRole(targetStaffId: number, roleId: number) {
+  const session = await requireRole(["Admin", "Manager"]);
+
+  if (!Number.isInteger(targetStaffId) || targetStaffId <= 0 || !Number.isInteger(roleId) || roleId <= 0) {
+    return { success: false, error: "Invalid staff or role ID." };
+  }
+
+  if (targetStaffId === 1) {
+    return { success: false, error: "System Gateway account cannot be modified." };
+  }
+
+  const [target, newRole] = await Promise.all([
+    prisma.staff.findUnique({ where: { staff_id: targetStaffId }, include: { roles: true } }),
+    prisma.roles.findUnique({ where: { role_id: roleId } }),
+  ]);
+
+  if (!target) return { success: false, error: "Staff member not found." };
+  if (!newRole) return { success: false, error: "Selected role does not exist." };
+
+  if (session.role_name.toLowerCase() === "manager") {
+    if (
+      target.roles.role_name.toLowerCase() === "admin" ||
+      newRole.role_name.toLowerCase() === "admin"
+    ) {
+      return {
+        success: false,
+        error: "Access denied: Managers cannot modify Admin accounts or assign Admin roles.",
+      };
+    }
+  }
+
+  await prisma.staff.update({
+    where: { staff_id: targetStaffId },
+    data: { role_id: roleId },
+  });
+
+  logActivity(
+    session.full_name,
+    session.role_name,
+    "Staff Role Changed",
+    `Changed role for @${target.username} (#${targetStaffId}) from ${target.roles.role_name} to ${newRole.role_name}.`
+  );
+
+  revalidatePath("/staff/dashboard/staff");
+  return { success: true };
+}
+
+export async function adminResetStaffPassword(
+  targetStaffId: number,
+  newPassword: string,
+  actingAdminPassword?: string
+) {
   const session = await requireRole(["Admin"]);
 
   if (!Number.isInteger(targetStaffId) || targetStaffId <= 0) {
@@ -2484,6 +3469,37 @@ export async function adminResetStaffPassword(targetStaffId: number, newPassword
       success: false,
       error: "Cannot reset password for a deactivated account. Please activate the account first.",
     };
+  }
+
+  // Require current Admin password verification when resetting another Admin's password
+  if (
+    target.roles.role_name.toLowerCase() === "admin" &&
+    target.staff_id !== session.staff_id
+  ) {
+    if (!actingAdminPassword || actingAdminPassword.trim().length === 0) {
+      return {
+        success: false,
+        error: "Verification required: Enter your own current Admin password to reset another Admin's password.",
+      };
+    }
+    const actingAdmin = await prisma.staff.findUnique({
+      where: { staff_id: session.staff_id },
+      select: { password_hash: true },
+    });
+    let verified = false;
+    try {
+      verified = actingAdmin
+        ? await argon2.verify(actingAdmin.password_hash, actingAdminPassword)
+        : false;
+    } catch {
+      verified = false;
+    }
+    if (!verified) {
+      return {
+        success: false,
+        error: "Current Admin password verification failed. Password reset denied.",
+      };
+    }
   }
 
   const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
@@ -2552,18 +3568,22 @@ export async function submitHousekeepingRoomStatus(
   }
 
   if (selectedStatus === "in_progress") {
+    const isHkRole = session.role_name.toLowerCase() === "housekeeping";
     // In Progress: Housekeeping started cleaning
     if (room.housekeeping_tasks.length > 0) {
       await prisma.housekeeping_tasks.update({
         where: { task_id: room.housekeeping_tasks[0].task_id },
-        data: { status: "in_progress", assigned_to: session.staff_id },
+        data: {
+          status: "in_progress",
+          ...(isHkRole ? { assigned_to: session.staff_id } : {}),
+        },
       });
     } else {
       await prisma.housekeeping_tasks.create({
         data: {
           room_id: roomId,
           status: "in_progress",
-          assigned_to: session.staff_id,
+          ...(isHkRole ? { assigned_to: session.staff_id } : {}),
           notes: "Room turnover cleaning in progress.",
         },
       });
@@ -2588,6 +3608,7 @@ export async function submitHousekeepingRoomStatus(
     revalidatePath("/staff/dashboard/rooms");
     return { success: true, message: `Room ${room.room_number} set to Cleaning in Progress.` };
   } else if (selectedStatus === "cleaned") {
+    const isHkRole = session.role_name.toLowerCase() === "housekeeping";
     // Cleaned: Housekeeping finished cleaning
     if (room.housekeeping_tasks.length > 0) {
       await prisma.housekeeping_tasks.update({
@@ -2595,7 +3616,7 @@ export async function submitHousekeepingRoomStatus(
         data: {
           status: "done",
           completed_at: new Date(),
-          assigned_to: session.staff_id,
+          ...(isHkRole ? { assigned_to: session.staff_id } : {}),
         },
       });
       dismissNotificationsForTask(room.housekeeping_tasks[0].task_id);
@@ -2672,11 +3693,13 @@ export async function submitHousekeepingRoomStatus(
     }
 
     const note = `[MAINTENANCE] [Source: Housekeeping] ${cleanComment} (Reported by ${session.full_name})`.slice(0, 255);
+    const assignedTech = await findEligibleMaintenanceTech(prisma);
 
-    await prisma.housekeeping_tasks.create({
+    const createdMaint = await prisma.housekeeping_tasks.create({
       data: {
         room_id: roomId,
         status: "pending",
+        assigned_to: assignedTech ? assignedTech.staff_id : null,
         notes: note,
       },
     });
@@ -2710,9 +3733,13 @@ export async function submitHousekeepingRoomStatus(
     addNotification(
       "maintenance",
       `Maintenance Required: Room ${room.room_number}`,
-      `Room ${room.room_number} – ${cleanComment}`,
+      `Room ${room.room_number} – ${cleanComment}${
+        assignedTech ? ` · Assigned to ${assignedTech.full_name}` : ""
+      }`,
       "maintenance",
-      room.room_number
+      room.room_number,
+      undefined,
+      createdMaint.task_id
     );
 
     logActivity(
@@ -2992,7 +4019,46 @@ export async function getSeriousEscalatedIssues() {
   return getAllSeriousIssues();
 }
 
-// ─── Front Desk: Walk-in Reservation Creation (Supports Direct Check-In) ─────
+// ─── Front Desk: Date-Range Room Availability & Walk-in Reservation ─────────
+
+export async function getAvailableRoomsForDates(checkInDate: string, checkOutDate: string) {
+  await requireRole(["Admin", "Manager", "Receptionist"]);
+  if (!checkInDate || !checkOutDate) return [];
+
+  const checkIn = new Date(checkInDate);
+  const checkOut = new Date(checkOutDate);
+  if (isNaN(checkIn.getTime()) || isNaN(checkOut.getTime()) || checkOut <= checkIn) {
+    return [];
+  }
+
+  const rooms = await prisma.rooms.findMany({
+    where: {
+      status: { not: "maintenance" },
+      NOT: {
+        reservation_rooms: {
+          some: {
+            reservations: {
+              status: { in: ["pending", "confirmed", "checked_in"] },
+              check_in_date: { lt: checkOut },
+              check_out_date: { gt: checkIn },
+            },
+          },
+        },
+      },
+    },
+    include: { room_types: true },
+    orderBy: { room_number: "asc" },
+  });
+
+  return rooms.map((r) => ({
+    room_id: r.room_id,
+    room_number: r.room_number,
+    floor: r.floor,
+    status: r.status,
+    room_type: r.room_types.name,
+    base_price: Number(r.room_types.base_price),
+  }));
+}
 
 export async function createWalkInReservation(formData: FormData) {
   try {
@@ -3010,7 +4076,8 @@ export async function createWalkInReservation(formData: FormData) {
     const children = parseInt(formData.get("children")?.toString() || "0", 10);
     const specialRequests = formData.get("specialRequests")?.toString().trim() || null;
 
-    const directCheckIn = formData.get("directCheckIn") === "true";
+    // Issue 11: Payment must NOT automatically mean check-in; walk-in always creates a confirmed reservation
+    // requiring explicit check-in via checkInGuest().
     const recordPayment = formData.get("recordPayment") === "true";
     const paymentMethod = (formData.get("paymentMethod")?.toString() || "cash") as any;
 
@@ -3064,7 +4131,7 @@ export async function createWalkInReservation(formData: FormData) {
       return { success: false, error: "Check-out date must be after check-in date." };
     }
 
-    // 1. Verify room is currently available
+    // 1. Verify room exists and is not under maintenance (Issue 10: allow future-date bookings even if currently occupied/cleaning)
     const room = await prisma.rooms.findUnique({
       where: { room_id: roomId },
       include: { room_types: true },
@@ -3072,10 +4139,10 @@ export async function createWalkInReservation(formData: FormData) {
 
     if (!room) return { success: false, error: "Selected room not found." };
 
-    if (room.status !== "available") {
+    if (room.status === "maintenance") {
       return {
         success: false,
-        error: `Room ${room.room_number} is currently '${room.status}'. Only 'available' rooms can be assigned for walk-in guests.`,
+        error: `Room ${room.room_number} is currently under maintenance and cannot be booked.`,
       };
     }
 
@@ -3137,12 +4204,12 @@ export async function createWalkInReservation(formData: FormData) {
             check_out_date: checkOut,
             adults: cleanAdults,
             children: cleanChildren,
-            status: directCheckIn ? "checked_in" : "confirmed",
+            status: "confirmed",
             special_requests: cleanSpecialRequests,
           },
         });
 
-        const rr = await tx.reservation_rooms.create({
+        await tx.reservation_rooms.create({
           data: {
             reservation_id: res.reservation_id,
             room_id: roomId,
@@ -3175,21 +4242,6 @@ export async function createWalkInReservation(formData: FormData) {
           });
         }
 
-        if (directCheckIn) {
-          await tx.stays.create({
-            data: {
-              reservation_room_id: rr.reservation_room_id,
-              actual_check_in: new Date(),
-              checked_in_by: session.staff_id,
-            },
-          });
-
-          await tx.rooms.update({
-            where: { room_id: roomId },
-            data: { status: "occupied" },
-          });
-        }
-
         return res;
       },
       { timeout: 30000, maxWait: 15000 }
@@ -3198,8 +4250,8 @@ export async function createWalkInReservation(formData: FormData) {
     logActivity(
       session.full_name,
       session.role_name,
-      directCheckIn ? "Walk-In Direct Check-in" : "Walk-In Booking Created",
-      `${directCheckIn ? "Directly checked in" : "Created reservation for"} ${firstName} ${lastName} in Room ${room.room_number}. Payment: ${recordPayment ? "PAID" : "YET TO PAY"}.`,
+      "Walk-In Booking Created",
+      `Created reservation for ${firstName} ${lastName} in Room ${room.room_number}. Payment: ${recordPayment ? "PAID" : "YET TO PAY"}. Awaiting explicit Check-In.`,
       room.room_number
     );
 
@@ -3208,16 +4260,14 @@ export async function createWalkInReservation(formData: FormData) {
     revalidatePath("/staff/dashboard/rooms");
     return {
       success: true,
-      message: directCheckIn
-        ? `Walk-in guest ${firstName} ${lastName} checked in directly into Room ${room.room_number}! Room status: Occupied.`
-        : `Walk-in booking RES-${String(reservation.reservation_id).padStart(4, "0")} confirmed for Room ${room.room_number}. Ready for check-in.`,
+      message: `Walk-in booking RES-${String(reservation.reservation_id).padStart(4, "0")} confirmed for Room ${room.room_number}. Payment: ${recordPayment ? "PAID" : "YET TO PAY"}. Press Check In when guest arrives.`,
       reservation: {
         reservation_id: reservation.reservation_id,
         booking_reference: `RES-${String(reservation.reservation_id).padStart(4, "0")}`,
         room_number: room.room_number,
         room_type: room.room_types.name,
         total_amount: totalAmount,
-        status: directCheckIn ? "checked_in" : "confirmed",
+        status: "confirmed",
       },
     };
   } catch (err: any) {

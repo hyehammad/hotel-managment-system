@@ -144,6 +144,8 @@ export default function DiningPosClient({
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | "all">(
     "all"
   );
+  const [quickItemNumber, setQuickItemNumber] = useState("");
+  const [quickItemQty, setQuickItemQty] = useState("1");
   const [selectedVariants, setSelectedVariants] = useState<
     Record<number, number | null>
   >({});
@@ -564,6 +566,61 @@ export default function DiningPosClient({
                   </div>
                 )}
 
+                {/* Quick Add by Item Number (Issue 3) */}
+                <div className="flex flex-wrap items-center gap-2 p-3 rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0]">
+                  <label htmlFor="dining-item-number" className="text-[11px] font-semibold uppercase tracking-wider text-[#5C574F]">
+                    Quick Add by Item #
+                  </label>
+                  <input
+                    id="dining-item-number"
+                    type="text"
+                    value={quickItemNumber}
+                    onChange={(e) => setQuickItemNumber(e.target.value)}
+                    placeholder="Enter Item # or SKU (e.g. MENU-001)"
+                    className="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-xs font-mono text-[#1E1D1B]"
+                  />
+                  <input
+                    aria-label="Quantity"
+                    type="number"
+                    min="1"
+                    max="50"
+                    value={quickItemQty}
+                    onChange={(e) => setQuickItemQty(e.target.value)}
+                    className="w-16 px-2.5 py-1.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-xs font-mono text-[#1E1D1B]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = quickItemNumber.trim().toLowerCase();
+                      if (!q) return;
+                      const match = initialData.menuItems.find(
+                        (mi) =>
+                          mi.sku.toLowerCase() === q ||
+                          String(mi.menu_item_id) === q ||
+                          mi.name.toLowerCase().includes(q)
+                      );
+                      if (!match) {
+                        setFeedback({ type: "error", text: `Menu item "${quickItemNumber.trim()}" not found.` });
+                        return;
+                      }
+                      if (!match.is_available || match.is_sold_out) {
+                        setFeedback({ type: "error", text: `${match.name} (#${match.sku}) is currently unavailable / sold out.` });
+                        return;
+                      }
+                      const qty = Math.max(1, Math.min(50, parseInt(quickItemQty, 10) || 1));
+                      for (let i = 0; i < qty; i++) {
+                        addToCart(match);
+                      }
+                      setFeedback(null);
+                      setQuickItemNumber("");
+                      setQuickItemQty("1");
+                    }}
+                    className="px-3 py-1.5 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] text-[#F7F4EE] text-xs font-semibold cursor-pointer"
+                  >
+                    Add Item
+                  </button>
+                </div>
+
                 {/* Menu Grid */}
                 {filteredMenuItems.length === 0 ? (
                   <BrandEmptyState
@@ -592,9 +649,14 @@ export default function DiningPosClient({
                         >
                           <div className="space-y-1.5">
                             <div className="flex items-start justify-between gap-2">
-                              <h3 className="font-serif text-lg text-[#1E1D1B]">
-                                {item.name}
-                              </h3>
+                              <div>
+                                <span className="text-[10px] font-mono uppercase tracking-wider text-[#745A36] block">
+                                  #{item.sku} · ID {item.menu_item_id}
+                                </span>
+                                <h3 className="font-serif text-lg text-[#1E1D1B]">
+                                  {item.name}
+                                </h3>
+                              </div>
                               <span className="text-xs font-medium text-[#745A36] ah-tabular shrink-0">
                                 {formatPKR(displayPrice)}
                               </span>

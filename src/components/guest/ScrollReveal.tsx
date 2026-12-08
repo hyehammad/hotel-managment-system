@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { readMotionState, subscribeMotionState } from "@/lib/motion-control";
 
 interface ScrollRevealProps {
   children: React.ReactNode;
@@ -26,7 +27,8 @@ export function ScrollReveal({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mq.matches || typeof IntersectionObserver === "undefined") {
+    const initial = readMotionState();
+    if (mq.matches || initial.disabled || initial.paused || typeof IntersectionObserver === "undefined") {
       setVisible(true);
       setArmed(false);
       return;
@@ -58,7 +60,17 @@ export function ScrollReveal({
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    const unsub = subscribeMotionState((state) => {
+      if (state.paused || state.disabled) {
+        setVisible(true);
+        setArmed(false);
+        observer.disconnect();
+      }
+    });
+    return () => {
+      observer.disconnect();
+      unsub();
+    };
   }, []);
 
   const hiddenTransform =

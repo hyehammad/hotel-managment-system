@@ -9,6 +9,7 @@ export const SYSTEM_ACCOUNTS = [
   { code: "2200", name: "Hospitality Tax Payable", account_type: "liability", normal_balance: "credit" },
   { code: "4010", name: "Room Revenue", account_type: "revenue", normal_balance: "credit" },
   { code: "4020", name: "Dining & F&B Revenue", account_type: "revenue", normal_balance: "credit" },
+  { code: "4030", name: "Fines & Penalty Revenue", account_type: "revenue", normal_balance: "credit" },
   { code: "4090", name: "Room & Dining Allowances / Refunds", account_type: "revenue", normal_balance: "debit" },
   { code: "1300", name: "Food & Beverage Inventory", account_type: "asset", normal_balance: "debit" },
   { code: "2010", name: "Accounts Payable — Trade", account_type: "liability", normal_balance: "credit" },
@@ -18,6 +19,8 @@ export const SYSTEM_ACCOUNTS = [
   { code: "5030", name: "Inventory Shrinkage / Count Variance", account_type: "expense", normal_balance: "debit" },
   { code: "5035", name: "Purchase Price Variance (PPV)", account_type: "expense", normal_balance: "debit" },
   { code: "5040", name: "Complimentary & Staff Meal Expense", account_type: "expense", normal_balance: "debit" },
+  { code: "5100", name: "Maintenance & Repairs Expense", account_type: "expense", normal_balance: "debit" },
+  { code: "5110", name: "Housekeeping & Operational Supplies Expense", account_type: "expense", normal_balance: "debit" },
 ] as const;
 
 export interface JournalLineInput {

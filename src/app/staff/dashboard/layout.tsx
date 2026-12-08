@@ -105,7 +105,9 @@ export default async function DashboardLayout({
     isChef ||
     isDiningStaff ||
     isAccountant ||
-    isInventoryStaff
+    isInventoryStaff ||
+    isHousekeeper ||
+    isMaintenance
   ) {
     navItems.push({
       href: "/staff/dashboard/inventory",

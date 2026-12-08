@@ -548,5 +548,79 @@ export async function consumeRecipe(
     });
   }
 
+  // Sync menu item availability based on updated ingredient stock (Issue 4)
+  await syncMenuAvailabilityFromStock(tx, input.locationId);
+
   return { totalCogs };
+}
+
+/**
+ * Automatically marks menu items unavailable/sold out when required recipe ingredients
+ * have insufficient stock at the outlet's inventory location, and restores availability
+ * when sufficient stock is received. (Issue 4)
+ */
+export async function syncMenuAvailabilityFromStock(
+  tx: Prisma.TransactionClient,
+  locationId?: number
+) {
+  const menuItems = await tx.menu_items.findMany({
+    where: { is_active: true, recipe_id: { not: null } },
+    include: {
+      dining_outlets: { select: { inventory_location_id: true } },
+      recipes: {
+        include: {
+          ingredients: {
+            include: {
+              units: true,
+              inventory_items: { include: { base_unit: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  for (const mi of menuItems) {
+    const locId = mi.dining_outlets?.inventory_location_id;
+    if (locationId && locId && locId !== locationId) continue;
+    if (!mi.recipes || !locId) continue;
+
+    const yieldQty = new Prisma.Decimal(mi.recipes.yield_quantity);
+    const scale = new Prisma.Decimal(1).div(yieldQty.gt(0) ? yieldQty : 1);
+    let hasAllIngredients = true;
+
+    for (const ing of mi.recipes.ingredients) {
+      if (ing.is_optional || !ing.item_id || !ing.inventory_items) continue;
+      const ingFactor = new Prisma.Decimal(ing.units.base_factor);
+      const baseFactor = new Prisma.Decimal(ing.inventory_items.base_unit.base_factor);
+      const conversion = ingFactor.div(baseFactor);
+      const wasteMult = new Prisma.Decimal(1).plus(new Prisma.Decimal(ing.waste_factor_percent).div(100));
+      const requiredQty = new Prisma.Decimal(ing.quantity)
+        .times(conversion)
+        .times(wasteMult)
+        .times(scale)
+        .toDecimalPlaces(3);
+
+      const bal = await tx.stock_balances.findUnique({
+        where: { item_id_location_id: { item_id: ing.item_id, location_id: locId } },
+      });
+      const onHand = new Prisma.Decimal(bal?.quantity_on_hand ?? 0);
+      if (onHand.lt(requiredQty)) {
+        hasAllIngredients = false;
+        break;
+      }
+    }
+
+    if (!hasAllIngredients && (mi.is_available || !mi.is_sold_out)) {
+      await tx.menu_items.update({
+        where: { menu_item_id: mi.menu_item_id },
+        data: { is_available: false, is_sold_out: true },
+      });
+    } else if (hasAllIngredients && (!mi.is_available || mi.is_sold_out)) {
+      await tx.menu_items.update({
+        where: { menu_item_id: mi.menu_item_id },
+        data: { is_available: true, is_sold_out: false },
+      });
+    }
+  }
 }

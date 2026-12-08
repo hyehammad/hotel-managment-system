@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AURELMONT_BRAND } from "@/lib/brand";
+import {
+  applyGlobalMotionState,
+  readMotionState,
+  subscribeMotionState,
+} from "@/lib/motion-control";
 
 interface HeroSlide {
   id: "video" | "photo";
@@ -36,31 +41,85 @@ const SLIDE_INTERVAL_MS = 6000;
 export function HeroShowcaseSlider() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [motionDisabled, setMotionDisabled] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [videoFallback, setVideoFallback] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mq.matches) {
-      setReducedMotion(true);
+    const navConn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const slowConnection = Boolean(
+      navConn?.saveData || navConn?.effectiveType === "slow-2g" || navConn?.effectiveType === "2g"
+    );
+
+    const initial = readMotionState();
+    if (mq.matches || initial.disabled || slowConnection) {
+      setReducedMotion(mq.matches);
+      setMotionDisabled(initial.disabled || mq.matches);
+      setIsPaused(initial.paused || initial.disabled || mq.matches);
       setVideoFallback(true);
+      applyGlobalMotionState({
+        paused: initial.paused || initial.disabled || mq.matches,
+        disabled: initial.disabled || mq.matches,
+      });
     }
+
     const onChange = (e: MediaQueryListEvent) => {
       setReducedMotion(e.matches);
-      if (e.matches) setVideoFallback(true);
+      if (e.matches) {
+        setMotionDisabled(true);
+        setIsPaused(true);
+        setVideoFallback(true);
+        applyGlobalMotionState({ paused: true, disabled: true });
+      }
     };
     mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    const unsub = subscribeMotionState((state) => {
+      setIsPaused(state.paused);
+      setMotionDisabled(state.disabled);
+      if (state.disabled) setVideoFallback(true);
+    });
+    return () => {
+      mq.removeEventListener("change", onChange);
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
-    if (isPaused || reducedMotion) return;
+    if (isPaused || reducedMotion || motionDisabled) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, SLIDE_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [isPaused, reducedMotion]);
+  }, [isPaused, reducedMotion, motionDisabled]);
+
+  const handleTogglePlayPause = () => {
+    if (motionDisabled) {
+      // Re-enable motion when user explicitly presses Play
+      setMotionDisabled(false);
+      setIsPaused(false);
+      if (!reducedMotion) setVideoFallback(false);
+      applyGlobalMotionState({ paused: false, disabled: false });
+      return;
+    }
+    const nextPaused = !isPaused;
+    setIsPaused(nextPaused);
+    applyGlobalMotionState({ paused: nextPaused, disabled: false });
+  };
+
+  const handleToggleDisableMotion = () => {
+    const nextDisabled = !motionDisabled;
+    setMotionDisabled(nextDisabled);
+    setIsPaused(nextDisabled);
+    if (nextDisabled) {
+      setVideoFallback(true);
+    } else if (!reducedMotion) {
+      setVideoFallback(false);
+    }
+    applyGlobalMotionState({ paused: nextDisabled, disabled: nextDisabled });
+  };
 
   const currentSlide = HERO_SLIDES[activeIndex];
   const isPhotoActive = currentSlide.id === "photo";
@@ -91,15 +150,17 @@ export function HeroShowcaseSlider() {
           </picture>
         ) : (
           <video
+            ref={videoRef}
             className="w-full h-full object-cover object-center"
             poster="/media/hero/lobby-walkthrough-poster.jpg"
-            autoPlay
+            autoPlay={!isPaused && !motionDisabled}
             muted
             loop
             playsInline
             preload="metadata"
             aria-label="AURELMONT HOUSE limestone lobby and reception sanctuary"
             onError={() => setVideoFallback(true)}
+            onAbort={() => setVideoFallback(true)}
           >
             <source
               src="/media/hero/lobby-walkthrough.mp4"
@@ -214,11 +275,21 @@ export function HeroShowcaseSlider() {
 
             <button
               type="button"
-              onClick={() => setIsPaused((prev) => !prev)}
-              aria-label={isPaused ? "Play hero slider" : "Pause hero slider"}
+              onClick={handleTogglePlayPause}
+              aria-pressed={isPaused}
+              aria-label={isPaused ? "Play all animations and media" : "Pause all animations and media"}
               className="px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] border border-[#C9C5BC]/50 rounded-[4px] bg-[#202322]/70 text-[#EEECE6] hover:bg-[#383D3A] transition-colors cursor-pointer"
             >
               {isPaused ? "Play" : "Pause"}
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleDisableMotion}
+              aria-pressed={motionDisabled}
+              aria-label={motionDisabled ? "Enable animations and video" : "Disable animations and video completely"}
+              className="px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] border border-[#C9C5BC]/40 rounded-[4px] bg-[#202322]/70 text-[#C9C5BC] hover:text-[#EEECE6] hover:bg-[#383D3A] transition-colors cursor-pointer"
+            >
+              {motionDisabled ? "Motion Off" : "Disable Motion"}
             </button>
           </div>
         </div>

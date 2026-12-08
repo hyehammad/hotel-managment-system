@@ -13,6 +13,8 @@ function createPrismaClient() {
   }
 
   const url = new URL(connectionUrl);
+  const sslMode = (url.searchParams.get("ssl-mode") || url.searchParams.get("sslmode") || "").toLowerCase();
+  const useSsl = sslMode === "required" || sslMode === "require" || url.searchParams.get("ssl") === "true";
 
   const pool = mariadb.createPool({
     host: url.hostname,
@@ -22,8 +24,10 @@ function createPrismaClient() {
     database: url.pathname.replace(/^\//, ""),
     connectTimeout: 30000,
     acquireTimeout: 30000,
-    idleTimeout: 30000,
+    idleTimeout: 60000,
+    keepAliveDelay: 10000,
     connectionLimit: 10,
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   });
 
   const adapter = new PrismaMariaDb(pool);

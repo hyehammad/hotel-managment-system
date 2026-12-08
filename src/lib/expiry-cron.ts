@@ -1,26 +1,38 @@
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/events";
+import { getPktDateString } from "@/lib/reservation-rules";
 
-export async function expireOverdueReservations() {
-  const cutoffTime = new Date(Date.now() - 24 * 60 * 60 * 1000); // 24 hours ago
+export async function expireOverdueReservations(now: Date = new Date()) {
+  const todayPktStr = getPktDateString(now);
+  const todayStartUtc = new Date(`${todayPktStr}T00:00:00.000Z`);
 
-  // 1. Find all pending reservations older than 24 hours
+  // Find all pending or confirmed reservations whose entire booked period has passed
+  // (check_out_date < today) and which have no active/completed stay
   const overdueReservations = await prisma.reservations.findMany({
     where: {
-      status: "pending",
-      created_at: {
-        lte: cutoffTime,
+      status: { in: ["pending", "confirmed"] },
+      check_out_date: {
+        lt: todayStartUtc,
+      },
+      reservation_rooms: {
+        every: {
+          stays: {
+            is: null,
+          },
+        },
       },
     },
     include: {
       reservation_rooms: true,
+      guests: true,
     },
   });
 
   if (overdueReservations.length === 0) {
-    return { cancelledCount: 0, roomIdsReleased: [] };
+    return { expiredCount: 0, cancelledCount: 0, expiredIds: [], roomIdsReleased: [] };
   }
 
-  const cancelledIds = overdueReservations.map((r) => r.reservation_id);
+  const expiredIds = overdueReservations.map((r) => r.reservation_id);
   const roomIdsToRelease: number[] = [];
 
   for (const r of overdueReservations) {
@@ -29,23 +41,25 @@ export async function expireOverdueReservations() {
     }
   }
 
-  // 2. Mark reservations as cancelled
+  // Mark reservations as no_show (Expired / No-Show); payment remains recorded & retained
   await prisma.reservations.updateMany({
     where: {
-      reservation_id: { in: cancelledIds },
+      reservation_id: { in: expiredIds },
+      status: { in: ["pending", "confirmed"] },
     },
     data: {
-      status: "cancelled",
-      cancel_reason: "Automatically cancelled: 24-hour staff confirmation deadline exceeded",
+      status: "no_show",
+      cancel_reason:
+        "Automatically expired (No-Show): entire booked reservation period passed without check-in. Payment retained per hotel policy.",
     },
   });
 
-  // 3. Set rooms back to available
+  // Release any rooms that were marked occupied without a stay (preserving cleaning/maintenance)
   if (roomIdsToRelease.length > 0) {
     await prisma.rooms.updateMany({
       where: {
         room_id: { in: roomIdsToRelease },
-        status: { not: "maintenance" },
+        status: "occupied",
       },
       data: {
         status: "available",
@@ -53,9 +67,20 @@ export async function expireOverdueReservations() {
     });
   }
 
+  for (const r of overdueReservations) {
+    logActivity(
+      "System Cron",
+      "System",
+      "Reservation Expired (No-Show)",
+      `RES-${String(r.reservation_id).padStart(4, "0")} (${r.guests.first_name} ${r.guests.last_name}) expired to 'no_show' after check-out date ${r.check_out_date.toISOString().slice(0, 10)} passed without check-in. Payment retained.`
+    );
+  }
+
   return {
-    cancelledCount: cancelledIds.length,
-    cancelledIds,
+    expiredCount: expiredIds.length,
+    cancelledCount: expiredIds.length,
+    expiredIds,
+    cancelledIds: expiredIds,
     roomIdsReleased: roomIdsToRelease,
   };
 }

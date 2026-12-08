@@ -152,6 +152,22 @@
   }
 }
 
+/* Global Play/Pause & Disable Motion controls (Issue 1) */
+html[data-ah-motion-paused="true"] *,
+html[data-ah-motion-paused="true"] *::before,
+html[data-ah-motion-paused="true"] *::after {
+  animation-play-state: paused !important;
+  transition-duration: 0.01ms !important;
+}
+
+html[data-ah-motion-disabled="true"] *,
+html[data-ah-motion-disabled="true"] *::before,
+html[data-ah-motion-disabled="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
 /* Native modal dialog scroll containment */
 dialog:modal {
   overscroll-behavior: contain;

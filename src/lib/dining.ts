@@ -112,6 +112,34 @@ export async function createDiningOrder(
     throw new Error("Dining outlet not found or inactive.");
   }
 
+  // Issue 3: Room-service / room-folio orders MUST be linked to a valid active stay & guest (never room number alone)
+  let resolvedStayId = input.stayId ?? null;
+  let resolvedGuestId = input.guestId ?? null;
+  let resolvedRoomNumber = input.roomNumber ?? null;
+
+  if (input.settlementMode === "room_folio" || input.orderType === "room_service") {
+    if (!input.stayId) {
+      throw new Error("Room service and room-folio orders must be linked to an active guest stay.");
+    }
+    const activeStay = await tx.stays.findUnique({
+      where: { stay_id: input.stayId },
+      include: {
+        reservation_rooms: {
+          include: {
+            rooms: true,
+            reservations: true,
+          },
+        },
+      },
+    });
+    if (!activeStay || activeStay.actual_check_out !== null) {
+      throw new Error("Selected stay is not active or has already checked out. Cannot post dining charge.");
+    }
+    resolvedStayId = activeStay.stay_id;
+    resolvedGuestId = activeStay.reservation_rooms.reservations.guest_id;
+    resolvedRoomNumber = activeStay.reservation_rooms.rooms.room_number;
+  }
+
   let subtotal = new Prisma.Decimal(0);
   let totalDiscount = new Prisma.Decimal(0);
 
@@ -195,9 +223,9 @@ export async function createDiningOrder(
       order_type: input.orderType,
       settlement_mode: input.settlementMode,
       status: "sent_to_kitchen",
-      stay_id: input.stayId ?? null,
-      guest_id: input.guestId ?? null,
-      room_number: input.roomNumber ?? null,
+      stay_id: resolvedStayId,
+      guest_id: resolvedGuestId,
+      room_number: resolvedRoomNumber,
       table_number: input.tableNumber ?? null,
       subtotal,
       discount_amount: totalDiscount,

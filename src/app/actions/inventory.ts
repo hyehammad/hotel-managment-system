@@ -9,6 +9,7 @@ import {
   dispatchTransfer,
   receiveTransfer,
   calculateRecipeCost,
+  syncMenuAvailabilityFromStock,
 } from "@/lib/inventory";
 
 export async function getInventoryOverviewDataAction() {
@@ -19,8 +20,9 @@ export async function getInventoryOverviewDataAction() {
     "DiningStaff",
     "Accountant",
     "InventoryManager",
-    "InventoryManager",
     "InventoryStaff",
+    "Housekeeping",
+    "Maintenance",
   ]);
 
   const [locations, items, movements, suppliers, purchaseOrders, transfers, recipes] =
@@ -229,7 +231,20 @@ export async function adjustStockAction(input: {
   unitCost?: number;
   notes?: string;
 }) {
-  const session = await requireRole(["Admin", "Manager"]);
+  const session = await requireRole([
+    "Admin",
+    "Manager",
+    "Chef",
+    "Housekeeping",
+    "Maintenance",
+  ]);
+  const roleLower = session.role_name.toLowerCase();
+  if (
+    !["admin", "manager"].includes(roleLower) &&
+    input.movementType === "adjustment_in"
+  ) {
+    throw new Error("Only Admin or Manager can perform positive stock adjustments.");
+  }
   if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
     throw new Error("Adjustment quantity must be greater than zero.");
   }
@@ -240,20 +255,28 @@ export async function adjustStockAction(input: {
       : new Prisma.Decimal(input.quantity).neg();
 
   const prismaMovementType =
-    input.movementType === "wastage" ? "wastage" : "adjustment";
+    input.movementType === "wastage"
+      ? "wastage"
+      : ["housekeeping", "maintenance"].includes(roleLower)
+      ? "consumption"
+      : "adjustment";
 
   return prisma.$transaction(async (tx) => {
-    return applyStockMovement(tx, {
+    const res = await applyStockMovement(tx, {
       itemId: input.itemId,
       locationId: input.locationId,
       movementType: prismaMovementType,
       quantityDelta: delta,
       unitCost: input.unitCost,
-      sourceType: "manual_adjustment",
+      sourceType: `dept_${roleLower}_adjustment`,
       idempotencyKey: `ADJ-${input.itemId}-${input.locationId}-${Date.now()}`,
-      notes: input.notes ?? null,
+      notes: input.notes
+        ? `[${session.role_name}] ${input.notes}`
+        : `Manual ${input.movementType} by ${session.full_name} (${session.role_name})`,
       createdBy: session.staff_id,
     });
+    await syncMenuAvailabilityFromStock(tx, input.locationId);
+    return res;
   });
 }
 
@@ -319,7 +342,7 @@ export async function receiveGoodsAction(input: {
     "DiningStaff",
   ]);
   return prisma.$transaction(async (tx) => {
-    return receiveGoods(tx, {
+    const grn = await receiveGoods(tx, {
       grnNumber: `GRN-${Date.now()}`,
       poId: input.poId ?? null,
       supplierId: input.supplierId,
@@ -328,6 +351,8 @@ export async function receiveGoodsAction(input: {
       notes: input.notes ?? null,
       lines: input.lines,
     });
+    await syncMenuAvailabilityFromStock(tx, input.locationId);
+    return grn;
   });
 }
 

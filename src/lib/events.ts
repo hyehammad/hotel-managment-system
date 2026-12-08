@@ -4,7 +4,7 @@ import path from "path";
 
 export interface NotificationItem {
   id: string;
-  role: "admin" | "manager" | "receptionist" | "housekeeping" | "maintenance" | "all";
+  role: "admin" | "manager" | "receptionist" | "housekeeping" | "maintenance" | "accountant" | "all";
   title: string;
   message: string;
   timestamp: string;

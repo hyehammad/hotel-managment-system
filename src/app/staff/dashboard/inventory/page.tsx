@@ -13,6 +13,8 @@ const ALLOWED_ROLES = [
   "accountant",
   "inventorymanager",
   "inventorystaff",
+  "housekeeping",
+  "maintenance",
 ];
 
 export default async function InventoryPage() {

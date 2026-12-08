@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   confirmReservation,
   cancelReservation,
@@ -8,7 +9,13 @@ import {
   checkOutGuest,
   createWalkInReservation,
   recordReservationPayment,
+  addGuestFine,
+  getFineCategoriesAction,
+  extendGuestStay,
+  getReservationExtensionHistoryAction,
+  getAvailableRoomsForDates,
 } from "@/app/actions/staff";
+import type { FineCategoryConfig, ReservationExtensionRecord } from "@/lib/operations-store";
 import {
   validatePersonName,
   validatePhoneNumber,
@@ -114,6 +121,7 @@ export default function ReservationsClient({
   const [cancelReason, setCancelReason] = useState("");
 
   // Walk-in reservation modal state
+  const router = useRouter();
   const [walkInModalOpen, setWalkInModalOpen] = useState(false);
   const todayStr = new Date().toISOString().split("T")[0];
   const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split("T")[0];
@@ -128,9 +136,109 @@ export default function ReservationsClient({
   const [walkInAdults, setWalkInAdults] = useState("1");
   const [walkInChildren, setWalkInChildren] = useState("0");
   const [walkInSpecialRequests, setWalkInSpecialRequests] = useState("");
-  const [walkInDirectCheckIn, setWalkInDirectCheckIn] = useState(true);
   const [walkInRecordPayment, setWalkInRecordPayment] = useState(false);
   const [walkInPaymentMethod, setWalkInPaymentMethod] = useState("cash");
+  const [dateAvailableRooms, setDateAvailableRooms] = useState<
+    Array<{
+      room_id: number;
+      room_number: string;
+      floor: number | null;
+      status: string;
+      room_type: string;
+      base_price: number;
+    }>
+  >([]);
+
+  // Add Fine Modal (Issue 2A & 8)
+  const [fineModalRes, setFineModalRes] = useState<ReservationItem | null>(null);
+  const [fineCategories, setFineCategories] = useState<FineCategoryConfig[]>([]);
+  const [fineCategoryCode, setFineCategoryCode] = useState("late_checkout");
+  const [fineReason, setFineReason] = useState("");
+  const [fineCustomAmount, setFineCustomAmount] = useState("");
+
+  // Extend Stay Modal (Issue 9)
+  const [extendModalRes, setExtendModalRes] = useState<ReservationItem | null>(null);
+  const [extendNewCheckOut, setExtendNewCheckOut] = useState("");
+  const [extendReason, setExtendReason] = useState("");
+  const [extensionHistory, setExtensionHistory] = useState<ReservationExtensionRecord[]>([]);
+
+  useEffect(() => {
+    if (!walkInModalOpen || !walkInCheckIn || !walkInCheckOut) return;
+    let active = true;
+    getAvailableRoomsForDates(walkInCheckIn, walkInCheckOut)
+      .then((rooms) => {
+        if (active) setDateAvailableRooms(rooms);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [walkInModalOpen, walkInCheckIn, walkInCheckOut]);
+
+  const handleOpenFineModal = (resItem: ReservationItem) => {
+    setFineModalRes(resItem);
+    setFineReason("");
+    setFineCustomAmount("");
+    getFineCategoriesAction()
+      .then((cats) => {
+        setFineCategories(cats);
+        if (cats.length > 0) setFineCategoryCode(cats[0].code);
+      })
+      .catch(() => {});
+  };
+
+  const handleSubmitFine = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fineModalRes) return;
+    setActionMessage(null);
+    startTransition(async () => {
+      const res = await addGuestFine(fineModalRes.reservation_id, {
+        categoryCode: fineCategoryCode,
+        reason: fineReason,
+        customAmount: fineCustomAmount ? Number(fineCustomAmount) : undefined,
+      });
+      if (res.success) {
+        setActionMessage({ type: "success", text: res.message || "Fine added to invoice." });
+        setFineModalRes(null);
+        setSelectedResForDetail(null);
+        router.refresh();
+      } else {
+        setActionMessage({ type: "error", text: res.error || "Failed to add fine." });
+      }
+    });
+  };
+
+  const handleOpenExtendModal = (resItem: ReservationItem) => {
+    setExtendModalRes(resItem);
+    const co = new Date(resItem.check_out_date);
+    co.setUTCDate(co.getUTCDate() + 1);
+    setExtendNewCheckOut(co.toISOString().slice(0, 10));
+    setExtendReason("");
+    getReservationExtensionHistoryAction(resItem.reservation_id)
+      .then((hist) => setExtensionHistory(hist))
+      .catch(() => setExtensionHistory([]));
+  };
+
+  const handleSubmitExtendStay = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!extendModalRes) return;
+    setActionMessage(null);
+    startTransition(async () => {
+      const res = await extendGuestStay(
+        extendModalRes.reservation_id,
+        extendNewCheckOut,
+        extendReason
+      );
+      if (res.success) {
+        setActionMessage({ type: "success", text: res.message || "Stay extended." });
+        setExtendModalRes(null);
+        setSelectedResForDetail(null);
+        router.refresh();
+      } else {
+        setActionMessage({ type: "error", text: res.error || "Failed to extend stay." });
+      }
+    });
+  };
 
   useEffect(() => {
     if (initialReservationId) {
@@ -525,7 +633,6 @@ export default function ReservationsClient({
     formData.append("adults", walkInAdults);
     formData.append("children", walkInChildren);
     formData.append("specialRequests", walkInSpecialRequests);
-    formData.append("directCheckIn", walkInDirectCheckIn ? "true" : "false");
     formData.append("recordPayment", walkInRecordPayment ? "true" : "false");
     formData.append("paymentMethod", walkInPaymentMethod);
 
@@ -533,9 +640,9 @@ export default function ReservationsClient({
     startTransition(async () => {
       const res = await createWalkInReservation(formData);
       if (res.success && res.reservation) {
-        const msg = walkInDirectCheckIn
-          ? `Walk-in guest registered and directly checked in into Room ${res.reservation.room_number}! Stay logged and room status set to Occupied.`
-          : `Walk-in booking created successfully! Reference: ${res.reservation.booking_reference}.`;
+        const msg =
+          res.message ||
+          `Walk-in booking created successfully! Reference: ${res.reservation.booking_reference}.`;
 
         setActionMessage({
           type: "success",
@@ -543,7 +650,7 @@ export default function ReservationsClient({
         });
         setWalkInModalOpen(false);
 
-        // Add to local state
+        // Add to local state as confirmed (explicit Check In required per Issue 11)
         setReservations((prev) => [
           {
             reservation_id: res.reservation.reservation_id,
@@ -555,20 +662,20 @@ export default function ReservationsClient({
             room_id: walkInRoomId,
             room_number: res.reservation.room_number,
             room_type: res.reservation.room_type,
-            room_current_status: walkInDirectCheckIn ? "occupied" : "available",
+            room_current_status: "available",
             check_in_date: walkInCheckIn,
             check_out_date: walkInCheckOut,
             adults: parseInt(walkInAdults, 10),
             children: parseInt(walkInChildren, 10),
             total_amount: res.reservation.total_amount,
-            status: walkInDirectCheckIn ? "checked_in" : "confirmed",
+            status: "confirmed",
             created_at: new Date().toISOString(),
             cancel_reason: null,
             special_requests: walkInSpecialRequests || null,
             created_by_staff: currentUserRole,
             payment_status: walkInRecordPayment ? "PAID" : "YET TO PAY",
-            has_active_stay: walkInDirectCheckIn,
-            actual_check_in: walkInDirectCheckIn ? new Date().toISOString() : null,
+            has_active_stay: false,
+            actual_check_in: null,
           },
           ...prev,
         ]);
@@ -1307,19 +1414,38 @@ export default function ReservationsClient({
 
               {/* Financials & Requests */}
               <div className="p-4 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]">
-                <div className="flex items-center justify-between mb-2.5">
+                <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-[#5C574F]">
                     Financial Summary &amp; Special Requests
                   </h4>
-                  {selectedResForDetail.payment_status !== "PAID" && selectedResForDetail.status !== "cancelled" && (
-                    <button
-                      onClick={() => handleOpenPaymentModal(selectedResForDetail)}
-                      className="px-2.5 py-1 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40 text-xs font-semibold flex items-center gap-1 cursor-pointer"
-                    >
-                      
-                      Collect Payment
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!["cancelled", "no_show", "checked_out"].includes(selectedResForDetail.status) && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenExtendModal(selectedResForDetail)}
+                          className="px-2.5 py-1 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] text-[#F7F4EE] text-xs font-semibold cursor-pointer"
+                        >
+                          Extend Stay
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenFineModal(selectedResForDetail)}
+                          className="px-2.5 py-1 rounded-[4px] bg-[#8C3B2B]/10 hover:bg-[#8C3B2B]/20 text-[#8C3B2B] border border-[#8C3B2B]/40 text-xs font-semibold cursor-pointer"
+                        >
+                          Add Fine
+                        </button>
+                      </>
+                    )}
+                    {selectedResForDetail.payment_status !== "PAID" && selectedResForDetail.status !== "cancelled" && (
+                      <button
+                        onClick={() => handleOpenPaymentModal(selectedResForDetail)}
+                        className="px-2.5 py-1 rounded-[4px] bg-[#9A7B4F]/10 hover:bg-[#9A7B4F]/10 text-[#745A36] border border-[#9A7B4F]/40 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                      >
+                        Collect Payment
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
@@ -1830,16 +1956,16 @@ export default function ReservationsClient({
                   required
                   className="w-full px-3 py-2 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                 >
-                  <option value="">Select an available room...</option>
-                  {availableRooms.map((rm) => (
+                  <option value="">Select an available room for dates...</option>
+                  {dateAvailableRooms.map((rm) => (
                     <option key={rm.room_id} value={rm.room_id}>
-                      Room {rm.room_number} – {rm.room_type} (Floor {rm.floor}) – PKR {rm.base_price.toLocaleString()}/night
+                      Room {rm.room_number} – {rm.room_type} (Floor {rm.floor}) – PKR {rm.base_price.toLocaleString()}/night ({rm.status})
                     </option>
                   ))}
                 </select>
-                {availableRooms.length === 0 && (
+                {dateAvailableRooms.length === 0 && (
                   <p className="text-xs text-[#8C3B2B] mt-1">
-                    No rooms are currently available. Check out departing guests or complete cleaning in Housekeeping.
+                    No rooms are free for the selected check-in and check-out dates.
                   </p>
                 )}
               </div>
@@ -1916,23 +2042,10 @@ export default function ReservationsClient({
                 />
               </div>
 
-              {/* Direct Check-in & Payment Options */}
+              {/* Payment Options (Separate from Check-In per Issue 11) */}
               <div className="space-y-3 pt-2 border-t border-[#D6CEC0]">
-                <div className="p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] space-y-1">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={walkInDirectCheckIn}
-                      onChange={(e) => setWalkInDirectCheckIn(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#745A36] focus:ring-0 bg-[#EFEAE0] border-[#D6CEC0]"
-                    />
-                    <span className="text-xs font-semibold text-[#1E1D1B]">
-                      Direct Check-In Now (Guest is present at Front Desk)
-                    </span>
-                  </label>
-                  <p className="text-[11px] text-[#5C574F] pl-6">
-                    Immediately transitions room status from Available to Occupied and logs active stay.
-                  </p>
+                <div className="p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-[11px] text-[#5C574F]">
+                  Walk-in reservations are created as <strong className="text-[#1E1D1B]">Confirmed</strong>. Payment does not automatically check in the guest; use <strong className="text-[#1E1D1B]">Check In</strong> once the guest arrives and the room is ready.
                 </div>
 
                 <div className="p-3 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] space-y-2">
@@ -1977,7 +2090,151 @@ export default function ReservationsClient({
                   disabled={isPending || !walkInRoomId}
                   className="px-4 py-2 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] disabled:opacity-50 text-[#F7F4EE] font-bold text-xs transition cursor-pointer"
                 >
-                  {isPending ? "Creating..." : walkInDirectCheckIn ? "Check In Guest Now" : "Confirm Walk-In"}
+                  {isPending ? "Creating..." : "Confirm Walk-In Reservation"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Fine Modal (Issue 2A & 8) */}
+      {fineModalRes && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+          <div className="w-full max-w-md rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif mb-1">
+              Add Fine — {fineModalRes.booking_reference}
+            </h3>
+            <p className="text-xs text-[#5C574F] mb-4">
+              Guest: {fineModalRes.guest_name} (Room {fineModalRes.room_number})
+            </p>
+            <form onSubmit={handleSubmitFine} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  Fine Category *
+                </label>
+                <select
+                  value={fineCategoryCode}
+                  onChange={(e) => setFineCategoryCode(e.target.value)}
+                  className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                >
+                  {fineCategories.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label} — PKR {c.defaultAmount.toLocaleString()}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {["admin", "manager"].includes(currentUserRole.toLowerCase()) && (
+                <div>
+                  <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                    Override Amount (Optional, Admin/Manager)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={fineCustomAmount}
+                    onChange={(e) => setFineCustomAmount(e.target.value)}
+                    placeholder="Leave blank to use predefined amount"
+                    className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                  />
+                </div>
+              )}
+              <div>
+                <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  Reason / Explanatory Note *
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={fineReason}
+                  onChange={(e) => setFineReason(e.target.value)}
+                  placeholder="Describe the reason for this fine..."
+                  className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#D6CEC0]">
+                <button
+                  type="button"
+                  onClick={() => setFineModalRes(null)}
+                  className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] text-[#1E1D1B] font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="px-4 py-2 rounded-[4px] bg-[#8C3B2B] text-[#F7F4EE] font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {isPending ? "Recording..." : "Add Fine to Invoice"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Extend Stay Modal (Issue 9) */}
+      {extendModalRes && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+          <div className="w-full max-w-md rounded-[4px] bg-[#EFEAE0] border border-[#D6CEC0] p-6">
+            <h3 className="text-lg font-bold text-[#1E1D1B] font-serif mb-1">
+              Extend Stay — {extendModalRes.booking_reference}
+            </h3>
+            <p className="text-xs text-[#5C574F] mb-4">
+              Current Check-out: {extendModalRes.check_out_date.slice(0, 10)} · Room {extendModalRes.room_number}
+            </p>
+            <form onSubmit={handleSubmitExtendStay} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  New Check-Out Date *
+                </label>
+                <input
+                  type="date"
+                  required
+                  min={extendModalRes.check_out_date.slice(0, 10)}
+                  value={extendNewCheckOut}
+                  onChange={(e) => setExtendNewCheckOut(e.target.value)}
+                  className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
+                  Note (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={extendReason}
+                  onChange={(e) => setExtendReason(e.target.value)}
+                  placeholder="Guest requested extra nights"
+                  className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0]"
+                />
+              </div>
+              {extensionHistory.length > 0 && (
+                <div className="p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] space-y-1 max-h-28 overflow-y-auto">
+                  <p className="font-semibold text-[#5C574F] uppercase">Extension History</p>
+                  {extensionHistory.map((h) => (
+                    <p key={h.extensionId} className="text-[11px] text-[#1E1D1B]">
+                      +{h.addedNights}n ({h.previousCheckOutDate} → {h.newCheckOutDate}) · PKR{" "}
+                      {h.additionalCharge.toLocaleString()} by {h.extendedByName}
+                    </p>
+                  ))}
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#D6CEC0]">
+                <button
+                  type="button"
+                  onClick={() => setExtendModalRes(null)}
+                  className="px-4 py-2 rounded-[4px] bg-[#E6DFD1] text-[#1E1D1B] font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="px-4 py-2 rounded-[4px] bg-[#14213D] text-[#F7F4EE] font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {isPending ? "Extending..." : "Confirm Extension"}
                 </button>
               </div>
             </form>

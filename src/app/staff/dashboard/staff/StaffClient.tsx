@@ -76,16 +76,23 @@ export default function StaffClient({
   const [resetModalStaff, setResetModalStaff] = useState<StaffItem | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [actingAdminPassword, setActingAdminPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
 
   const isAdmin = currentUserRole.toLowerCase() === "admin";
+  const isManager = currentUserRole.toLowerCase() === "manager";
+  const canManageStaff = isAdmin || isManager;
+  const assignableRoles = isAdmin
+    ? roles
+    : roles.filter((r) => r.role_name.toLowerCase() !== "admin");
 
   const handleOpenResetModal = (staff: StaffItem) => {
     setResetModalStaff(staff);
     setNewPassword("");
     setConfirmPassword("");
+    setActingAdminPassword("");
     setShowNewPassword(false);
     setShowConfirmPassword(false);
     setResetError(null);
@@ -95,6 +102,7 @@ export default function StaffClient({
     setResetModalStaff(null);
     setNewPassword("");
     setConfirmPassword("");
+    setActingAdminPassword("");
     setShowNewPassword(false);
     setShowConfirmPassword(false);
     setResetError(null);
@@ -134,8 +142,17 @@ export default function StaffClient({
       return;
     }
 
+    if (resetModalStaff.role_name.toLowerCase() === "admin" && !actingAdminPassword.trim()) {
+      setResetError("Your current Admin password is required to reset an Admin account password.");
+      return;
+    }
+
     startTransition(async () => {
-      const res = await adminResetStaffPassword(resetModalStaff.staff_id, newPassword);
+      const res = await adminResetStaffPassword(
+        resetModalStaff.staff_id,
+        newPassword,
+        actingAdminPassword || undefined
+      );
       if (res.success) {
         setMessage({
           type: "success",
@@ -244,7 +261,7 @@ export default function StaffClient({
           </p>
         </div>
 
-        {isAdmin && (
+        {canManageStaff && (
           <button
             onClick={() => setCreateModalOpen(true)}
             className="px-4 py-2.5 rounded-[4px] bg-[#14213D] hover:bg-[#1C2D52] text-[#F7F4EE] font-semibold text-xs transition  flex items-center gap-2 cursor-pointer self-start sm:self-auto"
@@ -279,7 +296,7 @@ export default function StaffClient({
                 <th className="py-3.5 px-4">Contact</th>
                 <th className="py-3.5 px-4">Hire Date</th>
                 <th className="py-3.5 px-4">Status</th>
-                {isAdmin && <th className="py-3.5 px-4 text-right">Access Action</th>}
+                {canManageStaff && <th className="py-3.5 px-4 text-right">Access Action</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#D6CEC0]">
@@ -354,15 +371,15 @@ export default function StaffClient({
                       </span>
                     </td>
 
-                    {isAdmin && (
+                    {canManageStaff && (
                       <td className="py-4 px-4 text-right">
-                        {isSystem ? (
+                        {isSystem || (!isAdmin && roleLower === "admin") ? (
                           <span className="text-[11px] text-[#5C574F] italic">
-                            System Lock
+                            {isSystem ? "System Lock" : "Admin Protected"}
                           </span>
                         ) : (
                           <div className="flex items-center justify-end gap-2">
-                            {s.is_active && (
+                            {isAdmin && s.is_active && (
                               <button
                                 onClick={() => handleOpenResetModal(s)}
                                 disabled={isPending}
@@ -562,9 +579,13 @@ export default function StaffClient({
                   id="create-roleId"
                   name="roleId"
                   required
+                  defaultValue=""
                   className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#D6CEC0] text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
                 >
-                  {roles.map((r) => (
+                  <option value="" disabled>
+                    -- Select Departmental Role --
+                  </option>
+                  {assignableRoles.map((r) => (
                     <option key={r.role_id} value={r.role_id}>
                       {r.role_name} — {r.description}
                     </option>
@@ -682,6 +703,23 @@ export default function StaffClient({
             )}
 
             <form onSubmit={handleResetPassword} className="mt-4 space-y-4">
+              {/* Admin Verification when resetting an Admin account */}
+              {resetModalStaff.role_name.toLowerCase() === "admin" && (
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#8C3B2B] mb-1">
+                    Your Current Admin Password (Required)
+                  </label>
+                  <input
+                    type="password"
+                    value={actingAdminPassword}
+                    onChange={(e) => setActingAdminPassword(e.target.value)}
+                    required
+                    placeholder="Verify your own Admin password"
+                    className="w-full p-2.5 rounded-[4px] bg-[#F7F4EE] border border-[#8C3B2B]/50 text-sm text-[#1E1D1B] focus:outline-none focus:border-[#14213D]"
+                  />
+                </div>
+              )}
+
               {/* New Password Input */}
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C574F] mb-1">
